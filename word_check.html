@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《當代中文課程》自訂起訖冊課區間斷詞與超綱比對系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body, p, div, span, h1, h2, h3, label, button, input, select, textarea, td, th {
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .tok {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      margin: 3px 2px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .tok:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+    }
+    /* 五種核心視覺語意標籤（支援起訖冊課區間） */
+    .st-inrange { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; font-weight: 600; }
+    .st-endless { background: #FEF3C7; color: #92400E; border-color: #FDE68A; font-weight: 700; }
+    .st-below   { background: #E0F2FE; color: #075985; border-color: #BAE6FD; font-weight: 700; }
+    .st-over    { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; font-weight: 900; box-shadow: 0 0 0 1px #FCA5A5; }
+    .st-unk     { background: #F3E8FF; color: #6B21A8; border-color: #E9D5FF; font-weight: 900; box-shadow: 0 0 0 1px #D8B4FE; }
+    .tok-punct  { color: #94A3B8; padding: 0 2px; user-select: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen">
+
+  <!-- 頂部現代教育科技風格導覽列 -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
+          區間
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">《當代中文課程》自訂起訖冊課區間斷詞與超綱比對系統</h1>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-black">自由設定「起點冊課 ～ 終點冊課」</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5">支援任選起訖範圍（如第1冊第1課～第1冊第3課、或第2冊第5課～第3冊第2課）・DAG 最大機率斷詞・點擊詞塊即時調課</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="toggleBulkModal()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-black transition cursor-pointer">
+          📥 批量匯入 Excel / CSV 冊課詞表
+        </button>
+        <button type="button" onclick="openDownloadModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-2xs transition cursor-pointer">
+          ⬇️ 下載本工具 (.html)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 內嵌提示通知條 -->
+  <div id="toastBanner" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 border-2 border-blue-500 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+    <span id="toastIcon" class="text-lg">💡</span>
+    <div class="text-xs sm:text-sm font-medium leading-snug" id="toastMessage"></div>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold ml-auto px-1.5 py-1 cursor-pointer">✕</button>
+  </div>
+
+  <!-- 主工作區 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 區塊 1：自訂起訖冊課區間與自由文本輸入 -->
+    <section class="no-print bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-2xs space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">1. 自訂學習範圍區間（起點冊課 ～ 終點冊課）並輸入文本</h2>
+          <p class="text-xs text-slate-500 mt-0.5">可自由設定「從第幾冊第幾課」到「第幾冊第幾課」（例如：第 1 冊第 1 課 ～ 第 1 冊第 3 課，或指定某一單元區間）。</p>
+        </div>
+        <span id="lexiconStatsBadge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"></span>
+      </div>
+
+      <!-- 雙端起訖冊課區間選擇器 -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-end">
+          <!-- 起點選擇 -->
+          <div class="lg:col-span-5 p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-blue-800">🟢 範圍起點（從哪一冊課開始）</span>
+              <span id="startScoreTag" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="startBookSelect" class="block text-[11px] font-bold text-slate-500 mb-1">起點冊別</label>
+                <select id="startBookSelect" onchange="handleRangeBookChange('start')" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm font-black text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <option value="1" selected>第 1 冊 (Book 1)</option>
+                  <option value="2">第 2 冊 (Book 2)</option>
+                  <option value="3">第 3 冊 (Book 3)</option>
+                  <option value="4">第 4 冊 (Book 4)</option>
+                  <option value="5">第 5 冊 (Book 5)</option>
+                  <option value="6">第 6 冊 (Book 6)</option>
+                </select>
+              </div>
+              <div>
+                <label for="startLessonSelect" class="block text-[11px] font-bold text-slate-500 mb-1">起點課別</label>
+                <select id="startLessonSelect" onchange="handleRangeChange('start')" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs sm:text-sm font-black text-slate-900 focus:border-blue-600 focus:outline-none"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中間連接箭頭 -->
+          <div class="lg:col-span-1 flex items-center justify-center py-1">
+            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-black text-xs">至 ～</span>
+          </div>
+
+          <!-- 終點選擇 -->
+          <div class="lg:col-span-5 p-3.5 rounded-xl bg-white border-2 border-blue-600 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-blue-800">🏁 範圍終點（到哪一冊課為止）</span>
+              <span id="endScoreTag" class="text-[11px] font-mono text-blue-600 font-bold"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="endBookSelect" class="block text-[11px] font-bold text-slate-500 mb-1">終點冊別</label>
+                <select id="endBookSelect" onchange="handleRangeBookChange('end')" class="w-full px-3 py-2 rounded-lg bg-blue-50/40 border border-blue-300 text-xs sm:text-sm font-black text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <option value="1" selected>第 1 冊 (Book 1)</option>
+                  <option value="2">第 2 冊 (Book 2)</option>
+                  <option value="3">第 3 冊 (Book 3)</option>
+                  <option value="4">第 4 冊 (Book 4)</option>
+                  <option value="5">第 5 冊 (Book 5)</option>
+                  <option value="6">第 6 冊 (Book 6)</option>
+                </select>
+              </div>
+              <div>
+                <label for="endLessonSelect" class="block text-[11px] font-bold text-slate-500 mb-1">終點課別</label>
+                <select id="endLessonSelect" onchange="handleRangeChange('end')" class="w-full px-3 py-2 rounded-lg bg-blue-50/40 border border-blue-300 text-xs sm:text-sm font-black text-slate-900 focus:border-blue-600 focus:outline-none"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區間摘要與低於起點處理選項 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-black" id="rangeSummaryBadge">目前範圍：第 1 冊第 1 課 ～ 第 1 冊第 3 課</span>
+            <span id="rangeLessonCountHint" class="text-slate-600 font-bold"></span>
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+            <input type="checkbox" id="treatBelowAsLearned" checked onchange="handleRangeChange('end')" class="w-4 h-4 accent-blue-700 rounded cursor-pointer">
+            <span class="font-bold text-slate-700">低於起點的先前冊課詞彙亦視為「已學先備詞」（取消勾選則嚴格只限起訖區間內）</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 完全空白自由文本輸入框 -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="inputText" class="text-xs sm:text-sm font-black text-slate-800">✍️ 自由貼上或輸入待比對文本（無任何預設文字或字數限制）：</label>
+          <div class="flex items-center gap-3">
+            <span id="charCountLabel" class="text-xs text-slate-400 font-mono">0 字</span>
+            <button type="button" onclick="clearInputText()" class="text-xs font-bold text-slate-400 hover:text-rose-600 cursor-pointer">清空輸入框</button>
+          </div>
+        </div>
+        <textarea id="inputText" rows="6" oninput="updateCharCount()" placeholder="請在此自由輸入或貼上課文、對話、閱讀文章、工作單或測驗試題..." class="w-full p-4 rounded-2xl bg-[#F8FAFC] border border-slate-300 text-sm sm:text-base text-slate-800 leading-relaxed focus:bg-white focus:border-blue-600 focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" onclick="runAnalysis()" class="px-6 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-black shadow-xs transition cursor-pointer">
+          🔍 執行 DAG 斷詞與自訂區間超綱比對
+        </button>
+        <button type="button" onclick="copyReport()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold transition cursor-pointer">
+          📋 複製超綱詞報告
+        </button>
+      </div>
+    </section>
+
+    <!-- 區塊 2：視覺化比對結果與 KPI 統計 -->
+    <section id="resultSection" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-2xs space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">2. 斷詞與自訂冊課區間分析結果</h2>
+          <p id="activeThresholdBanner" class="text-xs font-bold text-blue-700 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-500">設定範圍詞彙涵蓋率：</span>
+          <span id="coverageBadge" class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-black">—</span>
+        </div>
+      </div>
+
+      <!-- 4 張統計 KPI 卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/80 text-center">
+          <div class="text-xs font-bold text-slate-500">總有效不重複斷詞數</div>
+          <div id="kpiTotal" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 text-center">
+          <div class="text-xs font-bold text-emerald-800">範圍內合規已學詞數</div>
+          <div id="kpiLearned" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50/70 text-center">
+          <div class="text-xs font-bold text-rose-800">超出設定範圍詞數</div>
+          <div id="kpiOver" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/70 text-center">
+          <div class="text-xs font-bold text-purple-800">資料庫未收錄超綱詞數</div>
+          <div id="kpiUnk" class="text-2xl sm:text-3xl font-black text-purple-700 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- 彩色標註斷詞流 -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-black text-slate-700">互動式斷詞標註流（點擊任一詞塊可即時指定「第幾冊第幾課」或設為基礎已學詞）：</span>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+            <span class="tok st-inrange">綠色：所選區間內詞彙</span>
+            <span class="tok st-endless">黃色：區間終點本課生詞</span>
+            <span class="tok st-below">藍色：低於起點先備詞</span>
+            <span class="tok st-over">紅色粗體：超出終點高冊課詞</span>
+            <span class="tok st-unk">紫色粗體：未收錄超綱詞</span>
+          </div>
+        </div>
+
+        <div id="visualOutput" class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200 leading-loose min-h-[120px]">
+          <span class="text-xs text-slate-400">設定「起點冊課 ～ 終點冊課」並輸入文本後，點擊「執行 DAG 斷詞與自訂區間超綱比對」即可查看結果。</span>
+        </div>
+      </div>
+
+      <!-- 左右雙欄詳細報表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+        <!-- 左欄：超綱詞清單 -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-black text-rose-700">🚨 超出設定區間詞彙清單（超綱詞 ＋ 未收錄詞）</h3>
+            <span id="overListCountBadge" class="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">0 詞</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-rose-50 text-rose-950 font-black border-b border-slate-200">
+                  <th class="py-2.5 px-3 text-left">超綱詞語</th>
+                  <th class="py-2.5 px-3 text-center">出現次數</th>
+                  <th class="py-2.5 px-3 text-left">判定原因</th>
+                  <th class="py-2.5 px-3 text-left">實際出處冊課</th>
+                </tr>
+              </thead>
+              <tbody id="overTableBody" class="divide-y divide-slate-100">
+                <tr><td colspan="4" class="py-6 px-3 text-center text-slate-400">尚未執行比對</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 右欄：完整斷詞與課內出處總表（支援篩選） -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-black text-slate-900">✅ 完整斷詞與課內出處總表</h3>
+            <div class="no-print flex flex-wrap gap-1" id="tableFilterBar">
+              <button type="button" onclick="setTableFilter('ALL')" data-filter="ALL" class="t-filter-btn px-2 py-1 rounded-lg bg-blue-700 text-white text-[11px] font-bold cursor-pointer">全部</button>
+              <button type="button" onclick="setTableFilter('INRANGE')" data-filter="INRANGE" class="t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">區間內</button>
+              <button type="button" onclick="setTableFilter('ENDLESS')" data-filter="ENDLESS" class="t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">終點本課</button>
+              <button type="button" onclick="setTableFilter('BELOW')" data-filter="BELOW" class="t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">低於起點</button>
+              <button type="button" onclick="setTableFilter('OVER')" data-filter="OVER" class="t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">高冊課超綱</button>
+              <button type="button" onclick="setTableFilter('UNK')" data-filter="UNK" class="t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">未收錄</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[420px] overflow-y-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead class="sticky top-0 bg-slate-100 text-slate-800 font-black border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3 text-left">斷詞結果</th>
+                  <th class="py-2.5 px-3 text-center">次數</th>
+                  <th class="py-2.5 px-3 text-left">狀態分類</th>
+                  <th class="py-2.5 px-3 text-left">出處冊課</th>
+                </tr>
+              </thead>
+              <tbody id="allTableBody" class="divide-y divide-slate-100">
+                <tr><td colspan="4" class="py-6 px-3 text-center text-slate-400">尚未執行比對</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 輕量互動彈窗：點擊詞塊自訂冊課或設為基礎已學詞 -->
+  <div id="wordEditModal" class="no-print hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-black text-slate-900">✏️ 自訂詞彙冊課歸屬</h3>
+          <p id="editWordCurrentInfo" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeWordEditModal()" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 text-center">
+        <span class="text-xs font-bold text-blue-700 block">正在編輯斷詞</span>
+        <span id="editWordTargetText" class="text-2xl font-black text-slate-900 tracking-wide"></span>
+      </div>
+
+      <div class="space-y-3">
+        <label class="block text-xs font-black text-slate-700">方式一：指定為《當代中文課程》特定冊課</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <select id="editWordBook" onchange="populateEditWordLessons()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800">
+              <option value="1">第 1 冊</option>
+              <option value="2">第 2 冊</option>
+              <option value="3">第 3 冊</option>
+              <option value="4">第 4 冊</option>
+              <option value="5">第 5 冊</option>
+              <option value="6">第 6 冊</option>
+            </select>
+          </div>
+          <div>
+            <select id="editWordLesson" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800"></select>
+          </div>
+        </div>
+        <button type="button" onclick="saveWordBookLesson()" class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black cursor-pointer">
+          ✅ 儲存為所選冊課生詞並重新比對
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 space-y-2">
+        <label class="block text-xs font-black text-slate-700">方式二：設為通用基礎已學詞（第 1 冊第 1 課前先備詞）</label>
+        <button type="button" onclick="saveWordAsBase()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer">
+          🛡️ 設為「基礎已學詞」（通用基礎詞彙）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量匯入 Excel / CSV 冊課詞表彈窗 -->
+  <div id="bulkModal" class="no-print hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-black text-blue-800">📥 批量匯入 Excel / CSV 冊課詞表（永久儲存於本機）</h3>
+          <p class="text-xs text-slate-500 mt-0.5">直接從 Excel 複製三欄（詞語、冊數、課數）貼入下方，支援逗號、Tab 或空白分隔。</p>
+        </div>
+        <button type="button" onclick="toggleBulkModal()" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-black text-slate-700 mb-1">格式範例：<code>詞語, 冊, 課</code>（每行一筆，例如：<code>刷卡, 3, 2</code>）</label>
+        <textarea id="bulkInputArea" rows="7" placeholder="請貼上「詞語, 冊, 課」三欄資料..." class="w-full p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-300 text-xs sm:text-sm font-mono text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-3">
+          <span id="customSavedCountBadge" class="text-xs font-bold text-slate-500">本機自訂擴充：0 筆</span>
+          <button type="button" onclick="clearAllCustomOverrides()" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">清除所有自訂擴充</button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="toggleBulkModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">關閉</button>
+          <button type="button" onclick="processBulkImport()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black cursor-pointer">✅ 確認匯入並重新比對</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 三層無阻擋報告複製彈窗 -->
+  <div id="plainCopyModal" class="no-print hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="text-base font-black text-blue-800">📋 超綱詞比對報告（全選按 Ctrl+C 複製）</h3>
+        <button type="button" onclick="document.getElementById('plainCopyModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <textarea id="plainCopyTextarea" rows="12" onclick="this.select()" class="w-full p-3 rounded-xl bg-[#F8FAFC] border-2 border-blue-600 text-xs font-mono text-slate-800"></textarea>
+    </div>
+  </div>
+
+  <!-- 下載獨立 HTML 工具彈窗（包含自訂擴充詞庫） -->
+  <div id="downloadModal" class="no-print hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-black text-emerald-700">⬇️ 下載獨立網頁檔案（dangdai_range_matcher.html）</h3>
+          <p class="text-xs text-slate-500 mt-0.5">已自動將您在本機自訂與批量匯入的冊課詞庫一併打包進 HTML 檔案中。</p>
+        </div>
+        <button type="button" onclick="document.getElementById('downloadModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        請在下方綠色按鈕上按<strong>「滑鼠右鍵 ➔ 另存連結為」</strong>（或直接點擊下載），存成 <code>dangdai_range_matcher.html</code> 即可離線使用或上傳至 GitHub Pages。
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a id="downloadSelfLink" href="#" download="dangdai_range_matcher.html" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-2xs">
+          💾 下載 dangdai_range_matcher.html（或右鍵另存連結為）
+        </a>
+        <button type="button" onclick="copySelfHtmlSource()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black cursor-pointer">
+          📋 複製完整 HTML 程式碼
+        </button>
+      </div>
+
+      <textarea id="selfSourceTextarea" readonly rows="6" onclick="this.select()" class="w-full p-3 rounded-xl bg-[#F8FAFC] border border-slate-300 text-[11px] font-mono text-slate-700"></textarea>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 《當代中文課程》第 1–6 冊（共 74 課）結構與各課主題索引
+    // =========================================================================
+    const BOOK_LESSON_MAX = { 1: 15, 2: 15, 3: 12, 4: 12, 5: 10, 6: 10 };
+
+    const LESSON_TITLES = {
+      "1-1": "歡迎你來台灣", "1-2": "我的家人", "1-3": "你週末做什麼", "1-4": "請問一共多少錢", "1-5": "牛肉麵真好吃",
+      "1-6": "他們學校在山上", "1-7": "早上九點我去上課", "1-8": "我坐車去學校", "1-9": "放假去哪裡玩", "1-10": "台灣的水果很好吃",
+      "1-11": "我想租房子", "1-12": "你學了多久的中文", "1-13": "我打算去旅行", "1-14": "生日快樂", "1-15": "我的肚子不太舒服",
+      "2-1": "你今年多大", "2-2": "我比哥哥高", "2-3": "台北的冬天常常下雨", "2-4": "請把冷氣打開", "2-5": "請問郵局怎麼走",
+      "2-6": "在台灣看病很方便", "2-7": "我的手機被偷了", "2-8": "我要去銀行換錢", "2-9": "台灣夜市真熱鬧", "2-10": "我想學做台灣菜",
+      "2-11": "搬家真累", "2-12": "你喜歡看什麼運動比賽", "2-13": "網路讓生活更方便", "2-14": "保護環境人人有責", "2-15": "畢業以後的打算",
+      "3-1": "台灣的大學生活", "3-2": "網路購物真方便", "3-3": "台灣的傳統節日", "3-4": "台灣的交通與生活", "3-5": "飲食文化與健康",
+      "3-6": "台灣的原住民文化", "3-7": "現代人的休閒生活", "3-8": "科技與人際關係", "3-9": "台灣的教育制度", "3-10": "工作與職場文化",
+      "3-11": "環境保護與永續", "3-12": "跨文化適應與觀察",
+      "4-1": "台灣的人口結構變化", "4-2": "經濟發展與產業轉型", "4-3": "媒體識讀與網路時代", "4-4": "都市更新與居住正義",
+      "4-5": "性別平等與多元社會", "4-6": "傳統工藝的傳承與創新", "4-7": "台灣的自然生態與保育", "4-8": "志工服務與公民社會",
+      "4-9": "人工智慧與未來職場", "4-10": "全球化與在地文化", "4-11": "心理健康與壓力調適", "4-12": "法律與公民素養",
+      "5-1": "台灣民主發展的歷程", "5-2": "全球供應鏈與台灣科技業", "5-3": "能源轉型與淨零碳排", "5-4": "醫療體系與長照制度",
+      "5-5": "文化資產保存與活化", "5-6": "數位轉型與演算法倫理", "5-7": "少子化對高等教育的衝擊", "5-8": "華人飲食哲學與節氣文化",
+      "5-9": "區域安全與國際關係", "5-10": "環境倫理與世代正義",
+      "6-1": "古典文學中的人文精神", "6-2": "現代化進程中的傳統與變革", "6-3": "科技倫理與人類未來", "6-4": "公共政策與社會公平",
+      "6-5": "跨文化哲學與價值對話", "6-6": "文學作品中的鄉土與記憶", "6-7": "環境變遷與全球治理", "6-8": "藝術美學與當代生活",
+      "6-9": "學術研究方法與批判思維", "6-10": "展望未來：永續文明的建構"
+    };
+
+    // =========================================================================
+    // 2. 第一層詞庫：《當代中文課程》第 1–6 冊（74 課）代表生詞索引
+    // =========================================================================
+    const BOOK_LESSON_VOCAB = {
+      "1-1": ["你好", "您好", "我", "你", "妳", "他", "她", "是", "老師", "學生", "台灣", "美國", "日本", "韓國", "中國", "法國", "德國", "英國", "人", "叫", "什麼", "名字", "請問", "貴姓", "姓", "高興", "認識", "也", "很", "不", "嗎", "呢", "馬安同", "陳月美", "王開文", "林佳穎", "李明華", "安德思", "羅珊蒂", "何雅婷", "陳敏萱", "高橋健太"],
+      "1-2": ["這", "那", "誰", "爸爸", "媽媽", "哥哥", "姐姐", "弟弟", "妹妹", "家人", "家", "有", "沒有", "幾", "口", "個", "照片", "真", "漂亮", "帥", "可愛", "工作", "醫生", "護士", "工程師", "商人", "做", "在", "哪裡", "哪兒", "都", "和", "跟"],
+      "1-3": ["週末", "喜歡", "做什麼", "看電影", "看電視", "聽音樂", "唱歌", "跳舞", "打球", "游泳", "跑步", "運動", "上網", "聊天", "睡覺", "看書", "去", "來", "我們", "你們", "他們", "她們", "大家", "常", "常常", "有時候", "一起", "吧", "好", "太好了"],
+      "1-4": ["買", "東西", "多少", "錢", "塊", "毛", "元", "百", "千", "萬", "零", "一", "二", "兩", "三", "四", "五", "六", "七", "八", "九", "十", "杯", "瓶", "碗", "本", "張", "支", "手機", "電腦", "書", "咖啡", "茶", "水", "牛奶", "果汁", "麵包", "蘋果", "香蕉", "貴", "便宜", "一共", "給", "找錢"],
+      "1-5": ["吃", "喝", "飯", "麵", "牛肉麵", "餃子", "水餃", "包子", "炒飯", "湯", "青菜", "牛肉", "豬肉", "雞肉", "魚", "雞蛋", "餐廳", "點菜", "菜單", "好吃", "好喝", "辣", "甜", "鹹", "酸", "苦", "熱", "冰", "冷", "餓", "渴", "飽", "想", "要", "請", "謝謝", "不客氣"],
+      "1-6": ["學校", "教室", "圖書館", "辦公室", "宿舍", "體育館", "游泳池", "山上", "山下", "裡面", "外面", "上面", "下面", "前面", "後面", "旁邊", "中間", "對面", "附近", "東邊", "西邊", "南邊", "北邊", "遠", "近", "大", "小", "美", "風景", "地方"],
+      "1-7": ["早上", "上午", "中午", "下午", "晚上", "現在", "點", "分", "分鐘", "小時", "鐘頭", "半", "刻", "起床", "吃飯", "上課", "下課", "上班", "下班", "洗澡", "刷牙", "功課", "作業", "忙", "累", "早", "晚", "每天", "天天", "從", "到"],
+      "1-8": ["坐", "坐車", "公車", "捷運", "火車", "高鐵", "計程車", "飛機", "船", "腳踏車", "摩托車", "開車", "騎車", "走路", "車站", "機場", "怎麼", "多遠", "多久", "快", "慢", "方便", "塞車", "等", "換車", "先", "然後", "再"],
+      "1-9": ["放假", "旅行", "旅遊", "玩", "台北", "台中", "台南", "高雄", "花蓮", "夜市", "故宮", "陽明山", "淡水", "春天", "夏天", "秋天", "冬天", "天氣", "太陽", "雨", "下雨", "風", "雪", "暖和", "涼快", "舒服", "好玩", "打算", "希望"],
+      "1-10": ["水果", "西瓜", "芒果", "鳳梨", "芭樂", "木瓜", "草莓", "葡萄", "送", "禮物", "卡片", "拜訪", "朋友", "同學", "室友", "鄰居", "客氣", "熱情", "特別", "非常", "最", "更", "比較", "有點", "一點", "種", "斤"],
+      "1-11": ["租", "房子", "房租", "房東", "客廳", "臥室", "廚房", "浴室", "陽台", "樓上", "樓下", "電梯", "家具", "桌子", "椅子", "床", "沙發", "冰箱", "冷氣", "洗衣機", "網路", "水電", "安靜", "乾淨", "亮", "新", "舊", "找", "看房子"],
+      "1-12": ["學", "學習", "教", "練習", "複習", "預習", "寫", "讀", "念", "說", "講", "聽", "懂", "明白", "中文", "英文", "日文", "語言", "漢字", "拼音", "聲調", "語法", "生詞", "考試", "容易", "難", "簡單", "進步", "流利", "得"],
+      "1-13": ["準備", "計畫", "安排", "訂", "票", "機票", "火車票", "飯店", "旅館", "護照", "簽證", "行李", "照相", "相機", "明信片", "寄", "信", "郵局", "地圖", "迷路", "問路", "路口", "紅綠燈", "往", "向", "離"],
+      "1-14": ["生日", "快樂", "歲", "年", "月", "日", "號", "星期", "禮拜", "今天", "明天", "昨天", "前天", "後天", "今年", "去年", "明年", "派對", "蛋糕", "蠟燭", "許願", "祝", "恭喜", "參加", "邀請", "開心", "熱鬧"],
+      "1-15": ["身體", "不舒服", "生病", "感冒", "發燒", "咳嗽", "頭疼", "頭痛", "肚子疼", "肚子痛", "喉嚨痛", "流鼻水", "過敏", "醫院", "診所", "看病", "掛號", "檢查", "吃藥", "打針", "休息", "多喝水", "健康", "擔心", "好多了"],
+      "2-1": ["過年", "春節", "新年", "農曆", "國曆", "紅包", "壓歲錢", "拜年", "吉祥", "生肖", "屬", "鼠", "牛", "虎", "兔", "龍", "蛇", "馬", "羊", "猴", "雞", "狗", "豬", "年齡", "年輕", "老", "長大", "變化"],
+      "2-2": ["比", "高", "矮", "胖", "瘦", "長", "短", "頭髮", "眼睛", "鼻子", "嘴巴", "耳朵", "臉", "戴", "眼鏡", "穿", "衣服", "褲子", "裙子", "外套", "鞋子", "帽子", "顏色", "紅", "黃", "藍", "綠", "黑", "白", "個性", "活潑", "安靜", "聰明"],
+      "2-3": ["氣候", "氣溫", "度", "零下", "晴天", "陰天", "多雲", "颱風", "地震", "潮濕", "乾燥", "刮風", "打雷", "閃電", "帶", "雨傘", "傘", "雨衣", "毛衣", "圍巾", "手套", "季節", "差別", "受不了", "適應"],
+      "2-4": ["把", "打開", "關上", "關掉", "拿", "放", "搬", "掛", "貼", "擦", "掃", "洗", "打掃", "整理", "垃圾", "丟", "弄", "壞", "修", "修理", "客廳", "牆壁", "窗戶", "門", "燈", "鑰匙", "忘記", "記得"],
+      "2-5": ["社區", "銀行", "超市", "便利商店", "市場", "公園", "動物園", "博物館", "書店", "麵包店", "咖啡館", "健身房", "警察局", "消防局", "過馬路", "斑馬線", "人行道", "轉彎", "左轉", "右轉", "直走", "經過", "一直", "到底"],
+      "2-6": ["健保", "健保卡", "掛號費", "藥局", "藥房", "處方籤", "量體溫", "量血壓", "護士", "藥師", "症狀", "傳染", "戴口罩", "口罩", "洗手", "消毒", "熬夜", "睡眠", "營養", "均衡", "習慣", "照顧", "保重"],
+      "2-7": ["被", "偷", "小偷", "警察", "報案", "派出所", "證件", "居留證", "身分證", "信用卡", "提款卡", "錢包", "皮包", "遺失", "弄丟", "尋找", "發現", "緊張", "害怕", "著急", "倒楣", "幸好", "還好", "小心", "注意"],
+      "2-8": ["換錢", "匯率", "台幣", "美金", "日幣", "歐元", "外幣", "現金", "零錢", "存錢", "領錢", "轉帳", "開戶", "帳戶", "密碼", "簽名", "填表", "手續", "手續費", "櫃檯", "排隊", "號碼牌", "服務", "態度"],
+      "2-9": ["小吃", "臭豆腐", "珍珠奶茶", "雞排", "滷肉飯", "小籠包", "蚵仔煎", "剉冰", "豆花", "鹹酥雞", "攤位", "老闆", "顧客", "排隊", "香味", "口味", "特色", "道地", "體驗", "文化", "觀光客", "推薦", "難忘"],
+      "2-10": ["做菜", "烹飪", "食材", "材料", "調味料", "鹽", "糖", "醬油", "醋", "油", "蔥", "薑", "蒜", "辣椒", "切", "洗", "炒", "煮", "煎", "炸", "蒸", "烤", "鍋子", "盤子", "筷子", "湯匙", "叉子", "刀子", "步驟", "簡單"],
+      "2-11": ["搬家", "搬運", "紙箱", "打包", "行李箱", "傢俱", "重", "輕", "幫忙", "協助", "辛苦", "累壞了", "請客", "感謝", "鄰居", "相處", "認識", "習慣", "環境", "便利", "滿意"],
+      "2-12": ["比賽", "棒球", "籃球", "足球", "網球", "羽球", "桌球", "排球", "選手", "隊", "教練", "觀眾", "加油", "贏", "輸", "冠軍", "練習", "規則", "精神", "團隊", "合作", "精彩", "刺激"],
+      "2-13": ["科技", "網路", "網站", "搜尋", "資訊", "新聞", "報紙", "雜誌", "廣告", "節目", "影片", "下載", "上傳", "留言", "分享", "聯絡", "方便", "快速", "省時", "依賴", "眼睛累", "影響"],
+      "2-14": ["環境", "保護", "環保", "回收", "分類", "資源", "垃圾袋", "塑膠袋", "環保杯", "環保筷", "節約", "浪費", "水資源", "能源", "空氣", "污染", "地球", "責任", "行動", "減少", "重複使用"],
+      "2-15": ["畢業", "未來", "將來", "職業", "工作", "公司", "企業", "面試", "履歷表", "經驗", "能力", "興趣", "薪水", "待遇", "升學", "研究所", "留學", "回國", "決定", "選擇", "父母", "支持", "意見", "努力", "成功"],
+      "3-1": ["競爭", "壓力", "念書", "考上", "大學", "申請", "獎學金", "學費", "打工", "社團", "活動", "舉辦", "演講", "討論", "報告", "口頭報告", "念不下去", "專心", "成績", "成績單", "及格", "學分", "期待", "溝通", "了解", "獨立", "負責", "成長", "充實", "值得", "難得", "順利", "甚至", "畢竟", "其實", "總算", "終於", "難怪", "怪不得", "說不定", "到底", "究竟", "尤其", "既然", "萬一", "否則", "寧可", "與其", "忍不住", "來不及", "顧不得", "捨不得", "划算", "劃算", "節省", "零用錢", "負擔", "經濟", "獨立自主", "課業", "實習", "專業", "表現", "退步", "煩惱", "輕鬆", "愉快", "積極", "主動", "被動", "認真", "堅持", "放棄", "失敗", "機會", "挑戰", "目標", "效率", "錄取", "新生", "轉系", "國際關係", "會計", "熱門", "被當", "口才", "外交", "人員", "教授", "選課", "遲到", "獨生女", "私立", "小學", "西班牙文", "書法", "理想", "科系", "沒想到", "不合", "痛苦", "好不容易", "發展", "重要", "反對", "外語", "同意", "立刻", "推薦信", "鼓勵", "根本", "尊重", "自由", "分數", "排名", "口試", "筆試", "旁聽", "換班", "休學", "用功"],
+      "3-2": ["網路購物", "網購", "購物網站", "平台", "比較", "價格", "價錢", "打折", "打完折", "九折", "八折", "九五折", "原價", "特價", "促銷", "週年慶", "優惠", "折價券", "免運費", "運費", "付款", "刷卡", "付現金", "貨到付款", "結帳", "訂單", "訂購", "出貨", "物流", "宅配", "超商取貨", "收到", "包裹", "拆開", "品質", "材質", "尺寸", "款式", "適合", "合身", "失望", "退貨", "換貨", "退換", "退款", "客服", "客服中心", "評價", "推薦", "吸引", "流行", "時尚", "品牌", "牌子", "名牌", "實用", "耐用", "省錢", "預算", "消費", "消費者", "商家", "賣家", "買家", "商店", "逛街", "試穿", "穿上", "穿起來", "摸起來", "挑選", "考慮", "猶豫", "衝動", "後悔", "保證", "保固", "說明書", "功能", "操作", "省力", "風險", "詐騙", "比較起來", "連", "反而", "竟然", "果然", "總而言之", "商品", "大部分", "一般來說", "羊毛", "簽單", "破", "洞", "發票", "查得到", "資料", "再說", "店長", "電信公司", "門市", "辦", "預付卡", "馬上", "月租型", "吃到飽", "帳單", "嚇一大跳", "解釋", "按照", "合約", "包括", "外國人", "複雜", "說清楚", "騙人", "罵了一頓", "路上", "報上", "糾紛", "自動", "關機", "修不好", "換新的", "建議", "只好", "繳費", "抱怨", "收據", "成本", "利潤", "節約", "挑", "選", "過時", "反正", "難道", "越來越", "買不起", "穿不下", "退不掉", "省下來", "花光"],
+      "3-3": ["傳統", "節日", "習俗", "風俗", "歷史", "故事", "傳說", "紀念", "慶祝", "氣氛", "陽曆", "除夕", "年夜飯", "團圓", "團聚", "圍爐", "吉祥話", "恭喜發財", "春聯", "鞭炮", "舞龍舞獅", "元宵節", "燈籠", "花燈", "猜燈謎", "湯圓", "清明節", "掃墓", "祖先", "祭拜", "祭祖", "拜神", "拜拜", "廟裡", "端午節", "龍舟", "賽龍舟", "划龍舟", "粽子", "屈原", "愛國", "詩人", "中秋節", "月亮", "賞月", "又大又圓", "月餅", "柚子", "烤肉", "嫦娥", "象徵", "代表", "意義", "豐富", "豐盛", "美味", "口感", "做法", "包", "贈送", "送禮", "禮貌", "祝福", "平安", "幸福", "思念", "故鄉", "家鄉", "親戚", "聚會", "聚聚", "溫馨", "保留", "傳承", "現代", "改變", "燃放", "半路", "拿傘", "奇怪", "說變就變", "大太陽", "颳風", "海島", "受到", "北方", "冷空氣", "穩定", "要不然", "躲", "感覺", "實際", "溫度", "低得多", "餓死了", "趕快", "素菜鍋", "大白菜", "火鍋店", "海鮮", "新鮮", "到處", "櫻花", "春天後母臉", "早晚", "差很多", "幾乎", "乾不了", "發霉", "除濕機", "雨季", "下過雨", "六月", "悶", "八月", "海邊", "曬太陽", "羨慕死了", "水上活動", "熱帶水果", "原住民", "移民", "根據", "古時候", "農業", "國家", "農人", "利用", "大年初一", "蚊蟲", "古代", "香包", "雄黃酒", "門上", "植物", "瘟疫", "趕走", "作用", "迷信", "收成", "民族", "離開", "再遠", "晚餐", "民間", "社會", "關於", "隨著", "因此", "然而"],
+      "3-4": ["大眾運輸", "交通工具", "捷運站", "轉乘", "路線", "班次", "尖峰時間", "機車", "騎士", "安全帽", "違規", "罰單", "停車場", "停車位", "禮讓", "博愛座", "秩序", "方便性", "普及"],
+      "3-5": ["飲食文化", "養生", "外食", "便當", "素食", "有機", "熱量", "卡路里", "肥胖", "減肥", "成分", "添加物", "食品安全", "衛生", "餐具", "習慣性", "調理", "健康飲食"],
+      "3-6": ["原住民族", "部落", "豐年祭", "祭典", "雕刻", "編織", "歌謠", "山林", "自然", "語言保存", "多元文化", "族群", "歷史記憶", "手工藝"],
+      "3-7": ["休閒", "露營", "登山", "步道", "單車", "環島", "展覽", "美術館", "音樂會", "表演", "劇院", "放鬆", "紓壓", "生活品質"],
+      "3-8": ["社群媒體", "通訊軟體", "貼文", "按讚", "追蹤", "網紅", "直播", "虛擬", "面對面", "人際關係", "疏離", "沉迷", "隱私", "網路禮儀"],
+      "3-9": ["教育制度", "升學", "補習", "補習班", "才藝", "聯考", "多元入學", "自主學習", "創造力", "思考", "適性發展"],
+      "3-10": ["職場", "求職", "應徵", "福利", "加班", "責任制", "同事", "主管", "上司", "下屬", "溝通協調", "團隊精神", "企劃", "達成目標"],
+      "3-11": ["生態", "保育", "碳排放", "暖化", "極端氣候", "再生能源", "太陽能", "風力發電", "減塑", "永續", "愛護地球"],
+      "3-12": ["跨文化", "文化衝擊", "價值觀", "偏見", "刻板印象", "包容", "理解", "入境隨俗", "適應期", "視野"],
+      "4-1": ["人口結構", "高齡化", "少子化", "出生率", "平均壽命", "銀髮族", "老人照護", "退休金", "社會福利", "托育", "政策", "補助", "世代", "扶養比"],
+      "4-2": ["產業轉型", "創新", "創業", "研發", "技術", "生產力", "競爭力", "投資", "市場", "貿易", "出口", "進口", "中小企業", "突破"],
+      "4-3": ["媒體識讀", "假訊息", "查證", "客觀", "主觀", "立場", "言論自由", "新聞倫理", "輿論", "判斷力", "傳播", "演算法"],
+      "4-4": ["都市更新", "居住正義", "房價", "社會住宅", "公共空間", "綠地", "規劃", "社區意識", "古蹟", "拆遷", "補償"],
+      "4-5": ["性別平等", "平權", "歧視", "家庭分工", "職業婦女", "育嬰假", "尊重差異", "多元包容", "法律保障", "觀念改變"],
+      "4-6": ["傳統工藝", "匠人", "精神", "文創", "設計", "結合", "失傳", "技藝", "改良", "推廣", "藝術價值", "文化底蘊"],
+      "4-7": ["自然生態", "國家公園", "棲息地", "瀕臨絕種", "生物多樣性", "水土保持", "過度開發", "氣候變遷", "復育", "共存"],
+      "4-8": ["志工", "公益", "慈善", "非營利組織", "捐款", "弱勢族群", "關懷", "公民社會", "凝聚力", "奉獻", "回饋"],
+      "4-9": ["人工智慧", "自動化", "機器人", "數位", "數據", "跨領域", "終身學習", "取代", "轉型", "核心能力", "創意"],
+      "4-10": ["全球化", "在地化", "國際交流", "跨國", "文化同質化", "保存特色", "多元並存", "競爭與合作", "世界公民"],
+      "4-11": ["心理健康", "情緒管理", "焦慮", "憂鬱", "諮商", "輔導", "自我覺察", "抗壓性", "生活平衡", "正念", "調適"],
+      "4-12": ["公民素養", "法律", "憲法", "權利", "義務", "公平", "正義", "民主", "法治", "規範", "守法", "判決"],
+      "5-1": ["民主化", "公民參與", "社會運動", "選舉", "制度", "改革", "共識", "分歧", "體制", "監督"],
+      "5-2": ["供應鏈", "半導體", "晶片", "晶圓", "製造業", "國際貿易", "關稅", "協定", "關鍵地位", "經濟命脈", "布局"],
+      "5-3": ["能源轉型", "淨零碳排", "綠能", "碳稅", "核能", "電力", "永續發展", "減碳", "環保法規"],
+      "5-4": ["醫療體系", "長照", "公共衛生", "防疫", "醫護人員", "醫療資源", "城鄉差距", "健保制度", "預防醫學"],
+      "5-5": ["文化資產", "古蹟修復", "地方創生", "歷史脈絡", "活化", "社區營造", "文史工作者", "記憶保存"],
+      "5-6": ["數位轉型", "大數據", "隱私權", "資安", "資訊安全", "智慧財產權", "專利", "版權", "數位落差", "監管"],
+      "5-7": ["高等教育", "少子化衝擊", "退場機制", "學術研究", "產學合作", "人才外流", "國際化"],
+      "5-8": ["飲食哲學", "節氣", "二十四節氣", "食療", "藥膳", "養生之道", "順應自然", "人情味", "款待"],
+      "5-9": ["地緣政治", "區域安全", "外交策略", "國際局勢", "主權", "談判", "協商", "和平穩定", "多邊合作"],
+      "5-10": ["環境倫理", "世代正義", "生態永續", "公共決策", "利益衝突", "權衡", "長遠眼光", "責任感"],
+      "6-1": ["古典文學", "典籍", "詮釋", "人文精神", "思想脈絡", "哲理", "修養", "底蘊", "傳世", "賞析"],
+      "6-2": ["現代化", "變革", "思辨", "論證", "社會轉型", "傳統與現代", "衝擊", "重塑", "典範"],
+      "6-3": ["科技倫理", "雙面刃", "哲學反思", "基因編輯", "人工智慧倫理", "人性", "界線", "審慎"],
+      "6-4": ["公共政策", "社會公平", "資源分配", "貧富差距", "稅制", "正義論", "弱勢保障", "制度設計"],
+      "6-5": ["跨文化哲學", "兼容並蓄", "對話", "全球視野", "同理心", "多元價值", "求同存異", "和而不同"],
+      "6-6": ["鄉土文學", "敘事美學", "集體記憶", "歷史縱深", "土地認同", "寫實", "象徵手法", "情懷"],
+      "6-7": ["全球治理", "氣候峰會", "國際公約", "集體行動", "共同責任", "環境難民", "跨國合作"],
+      "6-8": ["藝術美學", "審美素養", "當代藝術", "抽象", "意境", "創造力", "文化創新", "心靈共鳴"],
+      "6-9": ["研究方法", "批判思維", "實證", "歸納", "演繹", "推論", "假設", "驗證", "邏輯", "客觀性"],
+      "6-10": ["永續文明", "前瞻視野", "人類命運", "省思", "和諧共生", "啟示", "里程碑", "使命"]
+    };
+
+    // =========================================================================
+    // 3. 第二層詞庫：1,500+ 繁體中文常用基礎單字、日常高頻雙字詞防誤判保護庫
+    // =========================================================================
+    const FOUNDATIONAL_HIGH_FREQ_WORDS = [
+      "的", "了", "著", "過", "地", "得", "嗎", "呢", "吧", "啊", "呀", "啦", "嘛", "哦", "噢", "嗯",
+      "是", "不是", "在", "不在", "有", "沒有", "沒", "不", "很", "太", "真", "最", "更", "非常", "特別", "比較", "有點", "一點", "一點兒",
+      "和", "跟", "與", "或", "或是", "或者", "還是", "也", "都", "就", "才", "又", "再", "還", "已經", "正在", "快要", "將要", "原來", "後來",
+      "因為", "所以", "雖然", "可是", "但是", "不過", "如果", "要是", "只要", "只有", "即使", "而且", "並且", "然後", "接著", "最後", "先", "除了", "以外",
+      "怎麼", "怎麼樣", "為什麼", "什麼", "誰", "哪", "哪裡", "哪兒", "幾", "多少", "多遠", "多久", "多常", "這個", "那個", "哪個", "這些", "那些", "哪些", "這樣", "那樣",
+      "一定", "恐怕", "可能", "大概", "也許", "當然", "其實", "從", "到", "往", "向", "離", "給", "對", "幫", "把", "被", "讓", "叫", "請",
+      "會", "不會", "能", "不能", "可以", "不可以", "必須", "應該", "要", "不要", "想", "不想", "喜歡", "愛", "討厭", "願意",
+      "覺得", "認為", "知道", "認識", "懂", "明白", "記得", "忘記", "希望", "打算", "準備", "決定", "開始", "結束", "完成",
+      "自己", "別人", "人家", "大家", "先生", "小姐", "太太", "女士", "小朋友", "大人", "老人", "年輕人", "男生", "女生", "男人", "女人",
+      "今天", "明天", "昨天", "前天", "後天", "現在", "以前", "以後", "剛才", "剛剛", "早上", "上午", "中午", "下午", "晚上", "夜裡", "半夜",
+      "時間", "時候", "今年", "去年", "明年", "每天", "天天", "每週", "每月", "每年", "週末", "平日", "假日", "平時", "最近", "目前", "將來",
+      "一個", "兩個", "三個", "四個", "五個", "六個", "七個", "八個", "九個", "十個", "一些", "一下", "一點", "一半", "第一", "第二", "第三", "上個", "下個", "每個",
+      "買東西", "吃飯", "喝水", "喝茶", "喝咖啡", "看書", "看電影", "看電視", "聽音樂", "打電話", "上學", "上課", "下課", "上班", "下班", "回家", "出門", "進門",
+      "開心", "高興", "快樂", "難過", "生氣", "緊張", "害怕", "擔心", "放心", "舒服", "方便", "簡單", "容易", "困難", "重要", "清楚", "明白", "漂亮", "好看", "好吃", "好喝", "好玩"
+    ];
+
+    const FOUNDATIONAL_1500_CHARS = new Set((
+      "的一是不了人我在有他這為之大來以個中上們到說國和地也子時道出而要於就下得可你年生自會那後能對著事其裡所去行過家十用發天如然作方成者多日都三小軍二無同麼經法當起與好看學進種將還分此心前面又定見只主沒公從知本動頭兩高現長己樣意民前力理機實最使相全體表水化間特加老表外但身些與此正手應開它感第門問很代情明性光總口給使才幾活更帶走象海快記教打真走特色常變什邊快報" +
+      "安按八吧把白百班辦半幫包飽報抱杯北備被本比筆必邊變便表別病並播不布步才材採菜參餐草層茶查察差產長常場唱車徹沉陳稱成城程承吃池遲持尺齒充衝蟲重抽仇出初除楚處穿傳船春純詞辭此次從匆聰村存錯答打大帶待代單擔但蛋彈當黨刀島倒導到道得德燈等低底地弟第典點電店掉調跌丁頂定訂冬東懂動都讀獨度端短段斷隊對頓多朵躲餓兒而耳二發罰法反返飯方房防訪放飛非肥費分紛份風封瘋夫服福府父負附複復該改概乾甘感敢剛鋼高搞告哥歌格個各給根跟更工公功攻供共狗夠姑孤古股骨故顧固瓜掛乖怪關觀管館慣光廣規歸軌鬼貴國果過哈孩海害寒喊漢汗好號喝河和合何核黑很恨紅洪厚候後乎呼忽湖虎護花華滑畫話懷壞歡還環換黃回會婚活火伙或貨獲機積極急集幾己記技既寄加家假價駕間簡見建件健江將講交教較接街節結解姐借介紹今斤近進京經精景警鏡淨竟靜久九酒舊就救居局舉句具劇據距聚捲決絕覺軍君均開看康考烤靠科可渴克客課肯空口苦庫快塊寬款狂況困拉啦垃圾來藍懶爛浪勞老樂了雷累冷離李裡禮理力歷立麗利連聯臉練涼兩亮輛量聊料林臨鄰零領令流留劉六龍樓露路錄旅綠論媽麻馬嗎買賣滿慢忙毛冒貌沒每美妹門們米密免面苗描秒妙民名明命摸模末莫母目拿哪那奶男南難腦鬧內能泥你年念娘鳥您牛農濃努女暖偶爬怕拍排牌派盤盼跑泡陪配佩朋捧碰皮脾匹片偏漂票平評破迫鋪七期齊其奇騎起氣汽千前錢淺牆橋巧切親輕清情晴請秋球區曲取去全勸缺卻確群然染讓熱人認任仍日榮容容易肉如入軟弱三散色森殺沙山商傷賞上尚燒少紹深身神審伸生聲省剩勝師十石時識實始世市事試室收手受瘦書舒叔熟數刷雙水睡順說思司私死四送訴算雖歲所鎖他她它台抬太談湯糖躺討套特疼提題體替天條跳聽停挺通同統頭突圖塗土推腿退吞脫拖外完玩晚萬王網往忘望危威微為圍違維偉位未味胃溫文聞問我無五午物西希息習洗喜細下夏先鮮線現相香想向象像小校笑些鞋寫謝新信興星行醒姓兄休修需虛許選雪學血尋巡訓訊呀壓牙言顏眼演驗央陽楊養樣要藥也夜一醫衣依宜儀椅以已意易異義議因音銀引印英應迎影硬永用由郵遊友有又右魚雨語玉育遇元原園遠院願月越雲運雜再在早造怎增展站張章長掌丈找照這真珍正政證之支枝知直值職止只紙指至致治中終鍾種重周洲週豬主住助注祝抓專轉裝準桌著子字自總走租足族祖組最昨左作坐做"
+    ).split(""));
+
+    // =========================================================================
+    // 4. 狀態管理與 localStorage 持久化（支援老師自訂詞庫覆寫）
+    // =========================================================================
+    const OVERRIDE_STORAGE_KEY = "dangdai_range_matcher_overrides_v1";
+    let customOverrides = {};
+    let lexiconIndex = new Map();
+    let totalLexiconFreq = 1;
+
+    let currentFilter = "ALL";
+    let lastAllStats = [];
+    let lastReportText = "";
+    let editingWord = "";
+
+    function showToast(msg, icon = "💡") {
+      const b = document.getElementById("toastBanner");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastMessage").textContent = msg;
+      b.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => b.classList.add("hidden"), 3800);
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+
+    function calcProgressScore(book, lesson) {
+      return Number(book) * 100 + Number(lesson);
+    }
+
+    function loadOverrides() {
+      try {
+        const raw = localStorage.getItem(OVERRIDE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") customOverrides = parsed;
+        }
+      } catch (_) {}
+      updateCustomCountBadge();
+    }
+
+    function saveOverrides() {
+      try {
+        localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(customOverrides));
+      } catch (_) {}
+      updateCustomCountBadge();
+    }
+
+    function updateCustomCountBadge() {
+      const cnt = Object.keys(customOverrides).length;
+      document.getElementById("customSavedCountBadge").textContent = `本機自訂擴充：${cnt} 筆`;
+    }
+
+    // 建立雙層詞庫與 DAG 詞頻權重表
+    function buildDualLayerLexicon() {
+      lexiconIndex.clear();
+      let freqSum = 0;
+
+      // 1. 先載入第二層：基礎高頻保護詞庫（預設歸為第1冊第1課前基礎詞，score = 100）
+      FOUNDATIONAL_HIGH_FREQ_WORDS.forEach(w => {
+        const clean = w.trim();
+        if (!clean) return;
+        const freq = clean.length >= 2 ? 3500 : 1200;
+        lexiconIndex.set(clean, {
+          kind: "BASE",
+          book: 1,
+          lesson: 0,
+          score: 100,
+          label: "基礎高頻詞保護庫",
+          freq
+        });
+        freqSum += freq;
+      });
+
+      // 2. 載入第一層：《當代中文課程》第 1–6 冊（74 課）生詞索引（保留最早出現的冊課位置）
+      Object.entries(BOOK_LESSON_VOCAB).forEach(([blKey, words]) => {
+        const [bStr, lStr] = blKey.split("-");
+        const book = Number(bStr);
+        const lesson = Number(lStr);
+        const score = calcProgressScore(book, lesson);
+
+        words.forEach(w => {
+          const clean = w.trim();
+          if (!clean) return;
+          const freq = clean.length >= 3 ? 9000 : clean.length === 2 ? 6000 : 2000;
+          const existing = lexiconIndex.get(clean);
+          if (!existing || existing.kind === "BASE" || score < existing.score) {
+            lexiconIndex.set(clean, {
+              kind: "LESSON",
+              book,
+              lesson,
+              score,
+              label: `第 ${book} 冊第 ${lesson} 課`,
+              freq
+            });
+            freqSum += freq;
+          }
+        });
+      });
+
+      // 3. 套用老師點擊自訂或批量匯入的冊課設定（最高優先級）
+      Object.entries(customOverrides).forEach(([w, info]) => {
+        const clean = w.trim();
+        if (!clean || !info) return;
+        const freq = clean.length >= 2 ? 9500 : 3000;
+        if (info.type === "BASE") {
+          lexiconIndex.set(clean, {
+            kind: "BASE",
+            book: 1,
+            lesson: 0,
+            score: 100,
+            label: "教師自訂基礎已學詞",
+            freq
+          });
+        } else if (info.book && info.lesson) {
+          const b = Number(info.book);
+          const l = Number(info.lesson);
+          lexiconIndex.set(clean, {
+            kind: "LESSON",
+            book: b,
+            lesson: l,
+            score: calcProgressScore(b, l),
+            label: `第 ${b} 冊第 ${l} 課`,
+            freq
+          });
+        }
+        freqSum += freq;
+      });
+
+      totalLexiconFreq = Math.max(freqSum, 1);
+      document.getElementById("lexiconStatsBadge").textContent =
+        `詞庫已就緒：${lexiconIndex.size.toLocaleString()} 個詞條 ＋ ${FOUNDATIONAL_1500_CHARS.size} 基礎漢字`;
+    }
+
+    // =========================================================================
+    // 5. 起點與終點冊課雙端區間連動控制
+    // =========================================================================
+    function populateLessonOptions(selectEl, book, preferredLesson) {
+      const maxLesson = BOOK_LESSON_MAX[book] || 12;
+      selectEl.innerHTML = "";
+      for (let i = 1; i <= maxLesson; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        const topic = LESSON_TITLES[`${book}-${i}`] ? `｜${LESSON_TITLES[`${book}-${i}`]}` : "";
+        opt.textContent = `第 ${i} 課${topic}`;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = (preferredLesson && preferredLesson <= maxLesson) ? String(preferredLesson) : "1";
+    }
+
+    function handleRangeBookChange(side, preferredLesson = null) {
+      const bookEl = document.getElementById(side === "start" ? "startBookSelect" : "endBookSelect");
+      const lessonEl = document.getElementById(side === "start" ? "startLessonSelect" : "endLessonSelect");
+      const book = Number(bookEl.value);
+      const prevLesson = preferredLesson || Number(lessonEl.value) || 1;
+      populateLessonOptions(lessonEl, book, prevLesson);
+      handleRangeChange(side);
+    }
+
+    function handleRangeChange(changedSide) {
+      let sBook = Number(document.getElementById("startBookSelect").value);
+      let sLesson = Number(document.getElementById("startLessonSelect").value);
+      let eBook = Number(document.getElementById("endBookSelect").value);
+      let eLesson = Number(document.getElementById("endLessonSelect").value);
+
+      let sScore = calcProgressScore(sBook, sLesson);
+      let eScore = calcProgressScore(eBook, eLesson);
+
+      // 自動防呆：確保「起點冊課 <= 終點冊課」
+      if (sScore > eScore) {
+        if (changedSide === "start") {
+          document.getElementById("endBookSelect").value = String(sBook);
+          populateLessonOptions(document.getElementById("endLessonSelect"), sBook, sLesson);
+          eBook = sBook;
+          eLesson = sLesson;
+          eScore = sScore;
+        } else {
+          document.getElementById("startBookSelect").value = String(eBook);
+          populateLessonOptions(document.getElementById("startLessonSelect"), eBook, eLesson);
+          sBook = eBook;
+          sLesson = eLesson;
+          sScore = eScore;
+        }
+      }
+
+      document.getElementById("startScoreTag").textContent = `起點值：${sScore}`;
+      document.getElementById("endScoreTag").textContent = `終點值：${eScore}`;
+
+      const rangeText = (sBook === eBook && sLesson === eLesson)
+        ? `目前範圍：僅限 第 ${sBook} 冊 第 ${sLesson} 課`
+        : `目前範圍：第 ${sBook} 冊第 ${sLesson} 課 ～ 第 ${eBook} 冊第 ${eLesson} 課`;
+
+      document.getElementById("rangeSummaryBadge").textContent = rangeText;
+
+      // 計算涵蓋多少課
+      let lessonCount = 0;
+      for (let b = 1; b <= 6; b++) {
+        const maxL = BOOK_LESSON_MAX[b];
+        for (let l = 1; l <= maxL; l++) {
+          const sc = calcProgressScore(b, l);
+          if (sc >= sScore && sc <= eScore) lessonCount++;
+        }
+      }
+      document.getElementById("rangeLessonCountHint").textContent = `（共涵蓋 ${lessonCount} 課進度）`;
+
+      if (document.getElementById("inputText").value.trim().length > 0) {
+        runAnalysis();
+      }
+    }
+
+    function updateCharCount() {
+      const len = document.getElementById("inputText").value.length;
+      document.getElementById("charCountLabel").textContent = `${len} 字`;
+    }
+
+    function clearInputText() {
+      document.getElementById("inputText").value = "";
+      updateCharCount();
+      resetResultDisplay();
+    }
+
+    function resetResultDisplay() {
+      document.getElementById("kpiTotal").textContent = "0";
+      document.getElementById("kpiLearned").textContent = "0";
+      document.getElementById("kpiOver").textContent = "0";
+      document.getElementById("kpiUnk").textContent = "0";
+      document.getElementById("coverageBadge").textContent = "—";
+      document.getElementById("overListCountBadge").textContent = "0 詞";
+      document.getElementById("visualOutput").innerHTML =
+        `<span class="text-xs text-slate-400">設定「起點冊課 ～ 終點冊課」並輸入文本後，點擊「執行 DAG 斷詞與自訂區間超綱比對」即可查看結果。</span>`;
+      document.getElementById("overTableBody").innerHTML =
+        `<tr><td colspan="4" class="py-6 px-3 text-center text-slate-400">尚未執行比對</td></tr>`;
+      document.getElementById("allTableBody").innerHTML =
+        `<tr><td colspan="4" class="py-6 px-3 text-center text-slate-400">尚未執行比對</td></tr>`;
+      lastAllStats = [];
+      lastReportText = "";
+    }
+
+    // =========================================================================
+    // 6. 動態規劃最大機率（DAG）中文斷詞引擎
+    // =========================================================================
+    function segmentChineseSentenceDAG(sentence) {
+      const n = sentence.length;
+      if (n === 0) return [];
+
+      const dag = Array.from({ length: n }, () => []);
+      for (let k = 0; k < n; k++) {
+        dag[k].push(k);
+        const maxEnd = Math.min(n, k + 10);
+        for (let i = k + 1; i < maxEnd; i++) {
+          const sub = sentence.slice(k, i + 1);
+          if (lexiconIndex.has(sub)) {
+            dag[k].push(i);
+          }
+        }
+      }
+
+      const route = Array(n + 1).fill(null);
+      route[n] = { prob: 0, next: n };
+      const logTotal = Math.log(totalLexiconFreq);
+
+      for (let idx = n - 1; idx >= 0; idx--) {
+        let best = { prob: -Infinity, next: idx };
+        for (const x of dag[idx]) {
+          const word = sentence.slice(idx, x + 1);
+          let freq = 1;
+          if (lexiconIndex.has(word)) {
+            freq = lexiconIndex.get(word).freq;
+          } else if (word.length === 1 && FOUNDATIONAL_1500_CHARS.has(word)) {
+            freq = 800;
+          }
+          const prob = Math.log(freq) - logTotal + route[x + 1].prob;
+          if (prob > best.prob) {
+            best = { prob, next: x };
+          }
+        }
+        route[idx] = best;
+      }
+
+      const rawTokens = [];
+      let idx = 0;
+      while (idx < n) {
+        const nextIdx = route[idx].next;
+        rawTokens.push(sentence.slice(idx, nextIdx + 1));
+        idx = nextIdx + 1;
+      }
+
+      const mergedTokens = [];
+      for (let i = 0; i < rawTokens.length; i++) {
+        const tok = rawTokens[i];
+        const isUnkSingle = tok.length === 1 && !lexiconIndex.has(tok) && !FOUNDATIONAL_1500_CHARS.has(tok);
+        if (isUnkSingle) {
+          let combined = tok;
+          while (
+            i + 1 < rawTokens.length &&
+            rawTokens[i + 1].length === 1 &&
+            !lexiconIndex.has(rawTokens[i + 1]) &&
+            !FOUNDATIONAL_1500_CHARS.has(rawTokens[i + 1])
+          ) {
+            combined += rawTokens[i + 1];
+            i++;
+          }
+          mergedTokens.push(combined);
+        } else {
+          mergedTokens.push(tok);
+        }
+      }
+
+      return mergedTokens;
+    }
+
+    function tokenizeFullText(text) {
+      const chunks = text.split(/([^\u4e00-\u9fa5]+)/);
+      const output = [];
+      for (const chunk of chunks) {
+        if (!chunk) continue;
+        if (/^[\u4e00-\u9fa5]+$/.test(chunk)) {
+          output.push(...segmentChineseSentenceDAG(chunk));
+        } else {
+          output.push(chunk);
+        }
+      }
+      return output;
+    }
+
+    // =========================================================================
+    // 7. 執行起訖冊課區間超綱比對與視覺化渲染
+    // =========================================================================
+    function runAnalysis() {
+      buildDualLayerLexicon();
+      const rawText = document.getElementById("inputText").value;
+      if (!rawText.trim()) {
+        showToast("請先在輸入框中貼上或輸入要檢查的文本！", "⚠️");
+        resetResultDisplay();
+        return;
+      }
+
+      const sBook = Number(document.getElementById("startBookSelect").value);
+      const sLesson = Number(document.getElementById("startLessonSelect").value);
+      const eBook = Number(document.getElementById("endBookSelect").value);
+      const eLesson = Number(document.getElementById("endLessonSelect").value);
+      const treatBelowAsLearned = document.getElementById("treatBelowAsLearned").checked;
+
+      const startScore = calcProgressScore(sBook, sLesson);
+      const endScore = calcProgressScore(eBook, eLesson);
+
+      const rangeDisplay = `第 ${sBook} 冊第 ${sLesson} 課 ～ 第 ${eBook} 冊第 ${eLesson} 課`;
+      document.getElementById("activeThresholdBanner").textContent =
+        `目前比對區間：${rangeDisplay}（${treatBelowAsLearned ? "含起點前先備基礎詞" : "嚴格限定區間內，低於起點亦標示為超前/區間外"}）`;
+
+      const tokens = tokenizeFullText(rawText);
+      const visualEl = document.getElementById("visualOutput");
+      visualEl.innerHTML = "";
+
+      const wordStats = new Map();
+
+      tokens.forEach(tok => {
+        if (!/^[\u4e00-\u9fa5]+$/.test(tok)) {
+          if (tok === "\n") {
+            visualEl.appendChild(document.createElement("br"));
+          } else {
+            const sp = document.createElement("span");
+            sp.className = "tok-punct";
+            sp.textContent = tok;
+            visualEl.appendChild(sp);
+          }
+          return;
+        }
+
+        let status = ""; // INRANGE | ENDLESS | BELOW | OVER | UNK
+        let sourceLabel = "";
+        let reasonLabel = "";
+        let sortScore = 0;
+        let isOutOfRange = false;
+
+        if (lexiconIndex.has(tok)) {
+          const entry = lexiconIndex.get(tok);
+          sourceLabel = entry.label;
+          sortScore = entry.score;
+
+          if (entry.kind === "BASE") {
+            if (treatBelowAsLearned) {
+              status = "BELOW";
+              reasonLabel = "基礎先備詞（已學）";
+              isOutOfRange = false;
+            } else {
+              status = "BELOW";
+              reasonLabel = "低於設定起點（基礎詞）";
+              isOutOfRange = true;
+            }
+          } else if (entry.score < startScore) {
+            status = "BELOW";
+            if (treatBelowAsLearned) {
+              reasonLabel = "起點前先備已學詞";
+              isOutOfRange = false;
+            } else {
+              reasonLabel = "低於設定起點冊課";
+              isOutOfRange = true;
+            }
+          } else if (entry.score === endScore) {
+            status = "ENDLESS";
+            reasonLabel = "區間終點本課生詞";
+            isOutOfRange = false;
+          } else if (entry.score >= startScore && entry.score < endScore) {
+            status = "INRANGE";
+            reasonLabel = "所選區間內已學詞";
+            isOutOfRange = false;
+          } else {
+            status = "OVER";
+            reasonLabel = "高於設定終點冊課";
+            isOutOfRange = true;
+          }
+        } else if (tok.length === 1 && FOUNDATIONAL_1500_CHARS.has(tok)) {
+          status = "BELOW";
+          sourceLabel = "1,500+ 基礎常用漢字保護庫";
+          sortScore = 90;
+          if (treatBelowAsLearned) {
+            reasonLabel = "基礎常用字（已學）";
+            isOutOfRange = false;
+          } else {
+            reasonLabel = "低於設定起點（基礎字）";
+            isOutOfRange = true;
+          }
+        } else {
+          status = "UNK";
+          sourceLabel = "資料庫未收錄";
+          reasonLabel = "課外未收錄超綱詞";
+          sortScore = 9999;
+          isOutOfRange = true;
+        }
+
+        const chip = document.createElement("span");
+        chip.className = `tok st-${status.toLowerCase()}`;
+        chip.textContent = tok;
+        chip.title = `${tok}｜${sourceLabel}（${reasonLabel}・點擊可修改冊課）`;
+        chip.onclick = () => openWordEditModal(tok, sourceLabel);
+        visualEl.appendChild(chip);
+
+        if (!wordStats.has(tok)) {
+          wordStats.set(tok, {
+            word: tok,
+            count: 0,
+            status,
+            sourceLabel,
+            reasonLabel,
+            sortScore,
+            isOutOfRange
+          });
+        }
+        wordStats.get(tok).count += 1;
+      });
+
+      let learnedCount = 0;
+      let overCount = 0;
+      let unkCount = 0;
+      const overRows = [];
+      const allRows = [];
+
+      wordStats.forEach(item => {
+        if (!item.isOutOfRange) {
+          learnedCount++;
+        } else if (item.status === "UNK") {
+          unkCount++;
+          overRows.push(item);
+        } else {
+          overCount++;
+          overRows.push(item);
+        }
+        allRows.push(item);
+      });
+
+      const totalUnique = wordStats.size;
+      const coverage = totalUnique > 0 ? Math.round((learnedCount / totalUnique) * 100) : 100;
+
+      document.getElementById("kpiTotal").textContent = totalUnique;
+      document.getElementById("kpiLearned").textContent = learnedCount;
+      document.getElementById("kpiOver").textContent = overCount;
+      document.getElementById("kpiUnk").textContent = unkCount;
+      document.getElementById("overListCountBadge").textContent = `${overRows.length} 詞`;
+
+      const covBadge = document.getElementById("coverageBadge");
+      covBadge.textContent = `${coverage}%`;
+      covBadge.className = coverage >= 85
+        ? "px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-black"
+        : "px-3.5 py-1 rounded-full bg-rose-100 text-rose-800 text-xs sm:text-sm font-black";
+
+      overRows.sort((a, b) => a.sortScore - b.sortScore || b.count - a.count);
+      const overTbody = document.getElementById("overTableBody");
+      if (overRows.length === 0) {
+        overTbody.innerHTML = `<tr><td colspan="4" class="py-6 px-3 text-center text-emerald-700 font-bold">🎉 太棒了！在「${rangeDisplay}」範圍內 0 超綱詞！</td></tr>`;
+      } else {
+        overTbody.innerHTML = overRows.map(r => `
+          <tr class="hover:bg-rose-50/40 cursor-pointer" onclick="openWordEditModal('${r.word}', '${r.sourceLabel}')">
+            <td class="py-2.5 px-3 font-black text-slate-900 text-sm">${r.word}</td>
+            <td class="py-2.5 px-3 text-center font-bold">${r.count}</td>
+            <td class="py-2.5 px-3 text-xs font-bold ${r.status === 'UNK' ? 'text-purple-700' : 'text-rose-700'}">${r.reasonLabel}</td>
+            <td class="py-2.5 px-3 font-black ${r.status === 'UNK' ? 'text-purple-800' : 'text-rose-800'}">${r.sourceLabel}</td>
+          </tr>
+        `).join("");
+      }
+
+      lastAllStats = allRows;
+      renderAllTable();
+
+      lastReportText = [
+        `【《當代中文課程》自訂起訖冊課區間斷詞與超綱比對報告】`,
+        `設定範圍區間：${rangeDisplay}（${treatBelowAsLearned ? "含起點前先備基礎詞" : "嚴格限定區間內"}）`,
+        `範圍詞彙涵蓋率：${coverage}%（總不重複斷詞 ${totalUnique}｜範圍內合規 ${learnedCount}｜超出範圍 ${overCount}｜未收錄 ${unkCount}）`,
+        `--- 超出設定區間詞彙清單 ---`,
+        ...(overRows.length
+          ? overRows.map(r => `• ${r.word}（${r.count}次）｜${r.reasonLabel}｜${r.sourceLabel}`)
+          : ["無超綱詞（100% 符合設定冊課區間）"])
+      ].join("\n");
+    }
+
+    function setTableFilter(filterKey) {
+      currentFilter = filterKey;
+      document.querySelectorAll(".t-filter-btn").forEach(btn => {
+        if (btn.dataset.filter === filterKey) {
+          btn.className = "t-filter-btn px-2 py-1 rounded-lg bg-blue-700 text-white text-[11px] font-bold cursor-pointer";
+        } else {
+          btn.className = "t-filter-btn px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer";
+        }
+      });
+      renderAllTable();
+    }
+
+    function renderAllTable() {
+      const tbody = document.getElementById("allTableBody");
+      const statusBadgeMap = {
+        INRANGE: `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">區間內詞彙</span>`,
+        ENDLESS: `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">終點本課</span>`,
+        BELOW:   `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold">低於起點</span>`,
+        OVER:    `<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-black">高冊課超綱</span>`,
+        UNK:     `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 font-black">未收錄超綱</span>`
+      };
+
+      const filtered = lastAllStats.filter(item => currentFilter === "ALL" || item.status === currentFilter);
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 px-3 text-center text-slate-400">目前篩選條件下無斷詞資料</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-50 cursor-pointer" onclick="openWordEditModal('${r.word}', '${r.sourceLabel}')">
+          <td class="py-2 px-3 font-bold text-slate-900">${r.word}</td>
+          <td class="py-2 px-3 text-center">${r.count}</td>
+          <td class="py-2 px-3">${statusBadgeMap[r.status]}</td>
+          <td class="py-2 px-3 text-slate-600 font-medium">${r.sourceLabel}</td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 8. 點擊詞塊自訂冊課彈窗
+    // =========================================================================
+    function openWordEditModal(word, currentSource) {
+      editingWord = word;
+      document.getElementById("editWordTargetText").textContent = word;
+      document.getElementById("editWordCurrentInfo").textContent = `目前判定出處：${currentSource}`;
+
+      const endBook = document.getElementById("endBookSelect").value;
+      const endLesson = document.getElementById("endLessonSelect").value;
+      document.getElementById("editWordBook").value = endBook;
+      populateEditWordLessons(endLesson);
+
+      document.getElementById("wordEditModal").classList.remove("hidden");
+    }
+
+    function closeWordEditModal() {
+      document.getElementById("wordEditModal").classList.add("hidden");
+      editingWord = "";
+    }
+
+    function populateEditWordLessons(preferredLesson = null) {
+      const b = Number(document.getElementById("editWordBook").value);
+      const maxL = BOOK_LESSON_MAX[b] || 12;
+      const sel = document.getElementById("editWordLesson");
+      sel.innerHTML = "";
+      for (let i = 1; i <= maxL; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `第 ${i} 課`;
+        sel.appendChild(opt);
+      }
+      if (preferredLesson && Number(preferredLesson) <= maxL) {
+        sel.value = String(preferredLesson);
+      }
+    }
+
+    function saveWordBookLesson() {
+      if (!editingWord) return;
+      const b = Number(document.getElementById("editWordBook").value);
+      const l = Number(document.getElementById("editWordLesson").value);
+      customOverrides[editingWord] = { type: "LESSON", book: b, lesson: l };
+      saveOverrides();
+      const savedWord = editingWord;
+      closeWordEditModal();
+      runAnalysis();
+      showToast(`已將「${savedWord}」設定為第 ${b} 冊第 ${l} 課生詞！`, "✅");
+    }
+
+    function saveWordAsBase() {
+      if (!editingWord) return;
+      customOverrides[editingWord] = { type: "BASE" };
+      saveOverrides();
+      const savedWord = editingWord;
+      closeWordEditModal();
+      runAnalysis();
+      showToast(`已將「${savedWord}」設為基礎已學詞！`, "🛡️");
+    }
+
+    // =========================================================================
+    // 9. 批量匯入 Excel / CSV 三欄詞表
+    // =========================================================================
+    function toggleBulkModal() {
+      document.getElementById("bulkModal").classList.toggle("hidden");
+    }
+
+    function processBulkImport() {
+      const raw = document.getElementById("bulkInputArea").value || "";
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let imported = 0;
+
+      lines.forEach(line => {
+        const parts = line.split(/[\t,，\s]+/).map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 3) {
+          const w = parts[0];
+          const b = Number(parts[1]);
+          const l = Number(parts[2]);
+          if (w && b >= 1 && b <= 6 && l >= 1 && l <= 20) {
+            customOverrides[w] = { type: "LESSON", book: b, lesson: l };
+            imported++;
+          }
+        }
+      });
+
+      if (imported === 0) {
+        showToast("未識別到有效資料，請確認格式為「詞語, 冊, 課」（例如：刷卡, 3, 2）。", "⚠️");
+        return;
+      }
+
+      saveOverrides();
+      document.getElementById("bulkInputArea").value = "";
+      toggleBulkModal();
+      if (document.getElementById("inputText").value.trim().length > 0) {
+        runAnalysis();
+      } else {
+        buildDualLayerLexicon();
+      }
+      showToast(`成功匯入 ${imported} 筆冊課詞條至本機詞庫！`, "✅");
+    }
+
+    function clearAllCustomOverrides() {
+      customOverrides = {};
+      saveOverrides();
+      buildDualLayerLexicon();
+      if (document.getElementById("inputText").value.trim().length > 0) {
+        runAnalysis();
+      }
+      showToast("已清除所有自訂擴充詞條。", "🗑️");
+    }
+
+    // =========================================================================
+    // 10. 三層無阻擋報告複製與完整 HTML 打包下載（含自訂詞庫）
+    // =========================================================================
+    async function copyReport() {
+      if (!lastReportText) {
+        showToast("請先輸入文本並執行比對！", "⚠️");
+        return;
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(lastReportText);
+          showToast("已複製超綱詞比對報告！", "📋");
+          return;
+        } catch (_) {}
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = lastReportText;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast("已複製超綱詞比對報告！", "📋");
+          return;
+        }
+      } catch (_) {}
+      const modal = document.getElementById("plainCopyModal");
+      const mTa = document.getElementById("plainCopyTextarea");
+      mTa.value = lastReportText;
+      modal.classList.remove("hidden");
+      setTimeout(() => { mTa.focus(); mTa.select(); }, 30);
+    }
+
+    function buildStandaloneHtmlWithCustomData() {
+      const serializedOverrides = JSON.stringify(customOverrides);
+      let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      fullHtml = fullHtml.replace(
+        /let customOverrides = \{\};/,
+        `let customOverrides = ${serializedOverrides};`
+      );
+      return fullHtml;
+    }
+
+    function openDownloadModal() {
+      const fullHtml = buildStandaloneHtmlWithCustomData();
+      const link = document.getElementById("downloadSelfLink");
+      link.href = "data:text/html;charset=utf-8," + encodeURIComponent(fullHtml);
+      document.getElementById("selfSourceTextarea").value = fullHtml;
+      document.getElementById("downloadModal").classList.remove("hidden");
+    }
+
+    async function copySelfHtmlSource() {
+      const src = document.getElementById("selfSourceTextarea").value;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(src);
+          showToast("已複製完整 HTML 程式碼！", "📋");
+          return;
+        } catch (_) {}
+      }
+      try {
+        const ta = document.getElementById("selfSourceTextarea");
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand("copy");
+        if (ok) {
+          showToast("已複製完整 HTML 程式碼！", "📋");
+          return;
+        }
+      } catch (_) {}
+      showToast("請在下方文字框按 Ctrl+C 手動複製程式碼。", "💡");
+    }
+
+    // 啟動初始化：預設示範設定為「第 1 冊第 1 課 ～ 第 1 冊第 3 課」，輸入框保持完全空白
+    window.addEventListener("DOMContentLoaded", () => {
+      loadOverrides();
+      buildDualLayerLexicon();
+      document.getElementById("startBookSelect").value = "1";
+      populateLessonOptions(document.getElementById("startLessonSelect"), 1, 1);
+      document.getElementById("endBookSelect").value = "1";
+      populateLessonOptions(document.getElementById("endLessonSelect"), 1, 3);
+      handleRangeChange("end");
+      document.getElementById("inputText").value = "";
+      updateCharCount();
+    });
+  </script>
+</body>
+</html>

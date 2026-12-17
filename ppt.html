@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華語教學專用｜漢字「形・音・義・筆順・筆畫」PPT 字卡與影片生成器</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入真實筆順動畫函式庫 Hanzi Writer 3.5 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <!-- 載入 Google Fonts：Noto Sans TC 與 Noto Serif TC -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    .tianzige-interactive {
+      position: relative;
+      background-color: #ffffff;
+      border: 2px solid #be123c;
+      background-image:
+        linear-gradient(to right, transparent 49.5%, rgba(190, 18, 60, 0.35) 49.5%, rgba(190, 18, 60, 0.35) 50.5%, transparent 50.5%),
+        linear-gradient(to bottom, transparent 49.5%, rgba(190, 18, 60, 0.35) 49.5%, rgba(190, 18, 60, 0.35) 50.5%, transparent 50.5%);
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen">
+
+  <!-- 1. 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-700 text-white flex items-center justify-center font-serif font-black text-xl shadow-sm shrink-0">
+          字
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">華語教學專用｜漢字 PPT 字卡與筆順影片生成器</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">預設「僅生字單卡 600×760」免手動排版貼 PPT ＋ 可切換 16:9 形音義投影片 ＋ .webm 筆順動畫影片</p>
+        </div>
+      </div>
+
+      <!-- 3 種 PPT 配色主題切換按鈕 -->
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+        <button type="button" onclick="setSlideTheme('classic')" id="btnThemeClassic" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer transition">白底經典</button>
+        <button type="button" onclick="setSlideTheme('warm')" id="btnThemeWarm" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition">暖米護眼</button>
+        <button type="button" onclick="setSlideTheme('navy')" id="btnThemeNavy" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition">深藍質感</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 內嵌 Toast 提示通知條 -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 border-2 border-rose-500 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+    <span id="toastIcon" class="text-lg">💡</span>
+    <div class="text-xs sm:text-sm font-medium leading-snug" id="toastMessage"></div>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold ml-auto px-1.5 py-1 cursor-pointer">✕</button>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 2. 課文輸入與漢字抓取區 -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">1. 課文輸入與自動抽字</h2>
+          <p class="text-xs text-slate-500 mt-0.5">貼上課文或生詞後點擊抽出漢字，點選任一字即可即時切換下方 Canvas 字卡預覽、教師備課卡與互動筆順區。</p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+          <input type="checkbox" id="filterBasicToggle" onchange="extractHanziList()" class="w-4 h-4 accent-rose-700 rounded cursor-pointer">
+          <span>過濾極基礎常見字（如：的、是、我、你、了）</span>
+        </label>
+      </div>
+
+      <textarea id="inputText" rows="2" placeholder="請輸入或貼上課文、生詞..." class="w-full p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-300 text-sm sm:text-base text-slate-800 focus:bg-white focus:border-rose-600 focus:outline-none">請問你週末喜歡做什麼？我們一起去買咖啡吧。</textarea>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" onclick="extractHanziList()" class="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer">
+          🔍 抽出漢字並生成字卡
+        </button>
+        <span id="hanziCountBadge" class="text-xs font-bold text-slate-500"></span>
+      </div>
+
+      <!-- 模式切換列：單字模式 vs 組合生詞卡模式 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+          <button type="button" id="btnSelectModeSingle" onclick="setSelectMode('single')" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer transition">
+            單字模式（點選預覽單字）
+          </button>
+          <button type="button" id="btnSelectModeCombo" onclick="setSelectMode('combo')" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition">
+            🧩 組合生詞卡模式（多字合成一張）
+          </button>
+        </div>
+
+        <!-- 組合生詞卡控制列（僅在組合模式顯示） -->
+        <div id="comboControlsBar" class="hidden flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-slate-600">已選生詞：</span>
+          <span id="comboSelectedDisplay" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-serif font-black text-sm tracking-widest min-w-[44px] text-center">—</span>
+          <input id="comboEnglishInput" type="text" oninput="refreshPreviewCanvas()" placeholder="選填：輸入生詞英文 (如 excuse me; may I ask)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs w-56 sm:w-64 focus:border-rose-600 focus:outline-none">
+          <button type="button" onclick="clearComboChars()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer transition">
+            🗑️ 清空已選
+          </button>
+        </div>
+      </div>
+
+      <!-- 漢字按鈕選擇列 -->
+      <div id="hanziChipsBar" class="flex flex-wrap gap-2 pt-1"></div>
+    </section>
+
+    <!-- 3. 匯出控制列 + 原生 Canvas 即時預覽 -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">2. PPT 字卡匯出與顯示控制（100% 所見即所得・零跑版）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">採用原生 HTML5 Canvas 2D API 繪製，下載後在小畫家、PowerPoint 或 Google Slides 開啟絕不跑版。</p>
+        </div>
+
+        <!-- 匯出按鈕群 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadNativePng()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition cursor-pointer">
+            📥 下載字卡 PNG (零跑版)
+          </button>
+          <button type="button" onclick="copyNativePng()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-black shadow-sm transition cursor-pointer">
+            📋 複製字卡圖片
+          </button>
+          <button type="button" onclick="exportStrokeVideo()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-sm transition cursor-pointer">
+            🎬 匯出筆順動畫影片 (.webm)
+          </button>
+        </div>
+      </div>
+
+      <!-- 清楚的切換按鈕與單卡顯示項目勾選框 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 items-start">
+        <!-- 【匯出內容切換】 -->
+        <div class="lg:col-span-5 space-y-2">
+          <div class="text-xs font-black text-slate-700">【匯出內容切換】</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btnModeSingle" onclick="setLayoutMode('single')" class="px-4 py-2 rounded-xl border-2 text-xs font-black cursor-pointer transition bg-rose-700 text-white border-rose-700 shadow-sm">
+              僅生字單卡（學生用 600×760）
+            </button>
+            <button type="button" id="btnModeFull" onclick="setLayoutMode('full')" class="px-4 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer transition bg-white text-slate-700 border-slate-300 hover:border-rose-400">
+              含右側形音義（教師用 16:9 投影片）
+            </button>
+          </div>
+        </div>
+
+        <!-- 【單卡顯示項目勾選框】 -->
+        <div class="lg:col-span-7 space-y-2">
+          <div class="text-xs font-black text-slate-700">【單卡顯示項目與格線設定】</div>
+          <div class="flex flex-wrap gap-2.5 text-xs font-bold text-slate-800 items-center">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              <input type="checkbox" id="optPinyin" checked onchange="refreshPreviewCanvas()" class="w-4 h-4 accent-rose-700 cursor-pointer">
+              <span>漢語拼音 (Pinyin)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              <input type="checkbox" id="optZhuyin" checked onchange="refreshPreviewCanvas()" class="w-4 h-4 accent-rose-700 cursor-pointer">
+              <span>注音符號 (Zhuyin)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              <input type="checkbox" id="optEnglish" checked onchange="refreshPreviewCanvas()" class="w-4 h-4 accent-rose-700 cursor-pointer">
+              <span>英文翻譯 (English)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              <input type="checkbox" id="optStrokes" checked onchange="refreshPreviewCanvas()" class="w-4 h-4 accent-rose-700 cursor-pointer">
+              <span>筆畫數標籤</span>
+            </label>
+            <!-- 新增：隱藏/顯示田字格線與換顏色 -->
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+              <input type="checkbox" id="optGridLines" checked onchange="toggleGridColorControls()" class="w-4 h-4 accent-rose-700 cursor-pointer">
+              <span>顯示田字格線</span>
+            </label>
+            <div id="gridColorPickerWrap" class="inline-flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-600">格線色：</span>
+              <button type="button" onclick="setGridColor('#be123c')" title="經典紅" class="w-5 h-5 rounded-full bg-[#be123c] border border-slate-300 cursor-pointer hover:scale-110 transition"></button>
+              <button type="button" onclick="setGridColor('#334155')" title="沉穩黑灰" class="w-5 h-5 rounded-full bg-[#334155] border border-slate-300 cursor-pointer hover:scale-110 transition"></button>
+              <button type="button" onclick="setGridColor('#0f766e')" title="青綠雅緻" class="w-5 h-5 rounded-full bg-[#0f766e] border border-slate-300 cursor-pointer hover:scale-110 transition"></button>
+              <button type="button" onclick="setGridColor('#1d4ed8')" title="深藍質感" class="w-5 h-5 rounded-full bg-[#1d4ed8] border border-slate-300 cursor-pointer hover:scale-110 transition"></button>
+              <button type="button" onclick="setGridColor('#b45309')" title="香檳金" class="w-5 h-5 rounded-full bg-[#b45309] border border-slate-300 cursor-pointer hover:scale-110 transition"></button>
+              <input type="color" id="optGridColor" value="#be123c" oninput="setGridColor(this.value)" title="自訂格線顏色" class="w-6 h-6 p-0 border-0 rounded cursor-pointer bg-transparent">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 原生 Canvas 即時預覽容器 -->
+      <div class="w-full flex flex-col items-center justify-center p-4 sm:p-6 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden">
+        <div class="text-[11px] font-bold text-slate-500 mb-3" id="previewResolutionBadge">目前預覽：僅生字單卡（學生用・600 × 760 px）</div>
+        <canvas id="previewCanvas" width="600" height="760" class="rounded-2xl shadow-xl max-w-full h-auto border border-slate-300 bg-white"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. 教師備課參考：形・音・義完整教學卡（獨立區塊，隨時可查看與編輯） -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">3. 教師備課參考：形・音・義完整教學卡（無論匯出模式皆可查看）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">供老師備課與講解時參考；即使上方選擇「僅生字單卡（學生用）」，這裡仍會顯示完整教學資訊。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openEditModal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-black cursor-pointer">
+            ✏️ 老師自訂修改此字教學註記
+          </button>
+          <button type="button" onclick="copyPptPlainText()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black cursor-pointer">
+            📝 複製教學文字
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <!-- 形 -->
+        <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-black">形</span>
+            <span class="text-xs font-black text-emerald-900">部首・結構・拆解・家族字</span>
+          </div>
+          <div class="text-xs sm:text-sm space-y-1 text-slate-800">
+            <div><span class="font-bold text-slate-500">部首：</span><span id="refRadical" class="font-black">—</span></div>
+            <div><span class="font-bold text-slate-500">結構：</span><span id="refStructure" class="font-black">—</span></div>
+            <div><span class="font-bold text-slate-500">拆解：</span><span id="refParts" class="font-black">—</span></div>
+            <div><span class="font-bold text-slate-500">家族字：</span><span id="refFamily" class="font-bold">—</span></div>
+          </div>
+        </div>
+
+        <!-- 音 & 義 -->
+        <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-700 text-white text-xs font-black">音・義</span>
+            <span class="text-xs font-black text-blue-900">雙音標・字義・英文・常用詞</span>
+          </div>
+          <div class="text-xs sm:text-sm space-y-1 text-slate-800">
+            <div><span class="font-bold text-slate-500">讀音：</span><span id="refPinyinZhuyin" class="font-black">—</span></div>
+            <div><span class="font-bold text-slate-500">英文：</span><span id="refEnglish" class="font-black text-blue-900">—</span></div>
+            <div><span class="font-bold text-slate-500">字義：</span><span id="refMeaning" class="font-bold">—</span></div>
+            <div><span class="font-bold text-slate-500">常用詞：</span><span id="refWords" class="font-bold">—</span></div>
+          </div>
+        </div>
+
+        <!-- 記 -->
+        <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-xs font-black">記</span>
+            <span class="text-xs font-black text-amber-900">老師記憶口訣 / 易錯提醒</span>
+          </div>
+          <p id="refMnemonic" class="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">—</p>
+        </div>
+      </div>
+
+      <!-- 逐筆筆畫分解圖 -->
+      <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-slate-700">逐筆筆畫分解（由左至右，紅色為當筆新增筆畫）</span>
+          <span id="refStrokeCountLabel" class="text-xs font-black text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">讀取中...</span>
+        </div>
+        <div id="refStrokeStepsRow" class="flex flex-wrap gap-1.5 min-h-[46px] items-center"></div>
+      </div>
+    </section>
+
+    <!-- 5. 課堂投影互動筆順區與一鍵匯出影片 (.webm) -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">4. 課堂投影互動筆順區與影片匯出</h2>
+          <p class="text-xs text-slate-500 mt-0.5">上課時可直接投影播放動畫或讓學生上台描寫測驗，也可一鍵將 640×640 筆順動畫錄製為 .webm 影片檔。</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row items-center gap-6 p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+        <div id="hanziWriterTarget" class="tianzige-interactive w-[220px] h-[220px] rounded-xl shadow-inner flex items-center justify-center shrink-0"></div>
+
+        <div class="space-y-3 flex-1 w-full">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="animateHanzi()" class="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-black cursor-pointer transition">
+              ▶️ 播放筆順動畫
+            </button>
+            <button type="button" onclick="quizHanzi()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-black cursor-pointer transition">
+              ✍️ 學生描寫測驗
+            </button>
+            <button type="button" onclick="toggleOutline()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold cursor-pointer transition">
+              👁️ 切換灰底提示
+            </button>
+            <button type="button" onclick="speakCurrentChar()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer transition">
+              🔊 唸出此字
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-3">
+            <button type="button" id="btnExportVideo" onclick="exportStrokeVideo()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white text-xs sm:text-sm font-black shadow-md cursor-pointer transition">
+              🎬 匯出筆順動畫影片 (.webm)
+            </button>
+            <span id="videoProgressText" class="text-xs font-bold text-indigo-700"></span>
+          </div>
+
+          <p id="writerStatusText" class="text-xs sm:text-sm font-bold text-slate-600"></p>
+        </div>
+      </div>
+
+      <!-- 隱藏的 640×640 筆順影片錄製專用畫布 -->
+      <canvas id="videoRecordCanvas" width="640" height="640" class="hidden"></canvas>
+    </section>
+
+  </main>
+
+  <!-- 編輯此字教學註記彈窗 -->
+  <div id="editModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="text-base font-black text-slate-900">✏️ 編輯漢字「<span id="editCharTitle"></span>」教學註記</h3>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-800 font-black cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">漢語拼音</label>
+          <input id="editPinyin" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">注音符號</label>
+          <input id="editZhuyin" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">部首</label>
+          <input id="editRadical" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">漢字結構</label>
+          <input id="editStructure" type="text" placeholder="如：左右結構" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+      </div>
+      <div class="text-xs space-y-3">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">英文翻譯 (English)（優先顯示於學生生字單卡下方）</label>
+          <input id="editEnglish" type="text" placeholder="如：please; to invite" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">部件拆解公式</label>
+          <input id="editParts" type="text" placeholder="如：言 + 青" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">同部件家族字</label>
+          <input id="editFamily" type="text" placeholder="如：清、晴、情、精" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">核心字義（若未填獨立英文欄位，會自動擷取括號內英文）</label>
+          <input id="editMeaning" type="text" placeholder="例：禮貌地請求、邀請 (please; to invite)" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">常用詞彙</label>
+          <input id="editWords" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">老師記憶口訣 / 易錯提醒</label>
+          <textarea id="editMnemonic" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">取消</button>
+        <button type="button" onclick="saveEditModal()" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-black cursor-pointer">儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 內建 30 個高頻華語教學漢字「形・音・義」雙語資料庫
+    // =========================================================================
+    const BASE_HANZI_DB = {
+      "請": { pinyin: "qǐng", zhuyin: "ㄑㄧㄥˇ", radical: "言 (讠)", structure: "左右結構", parts: "言（說話）＋ 青（表音）", family: "清、晴、情、精、靜", meaning: "禮貌地請求、邀請 (please; to invite)", words: "請問、請客、請進、請假", mnemonic: "開口「說」話（言）要像「青」天一樣客氣友善。" },
+      "問": { pinyin: "wèn", zhuyin: "ㄨㄣˋ", radical: "口", structure: "半包圍結構（門框）", parts: "門（外框）＋ 口（嘴巴）", family: "聞、間、閉、開、閃", meaning: "發問、詢問 (to ask)", words: "請問、問題、問路、學問", mnemonic: "把「口」放進「門」裡，敲門開口「問」路。" },
+      "你": { pinyin: "nǐ", zhuyin: "ㄋㄧˇ", radical: "人 (亻)", structure: "左右結構", parts: "亻（人）＋ 爾（表音）", family: "他、們、休、作、體", meaning: "第二人稱代詞 (you)", words: "你好、你們、你的", mnemonic: "「你」是站在我面前的「人」。" },
+      "週": { pinyin: "zhōu", zhuyin: "ㄓㄡ", radical: "辵 (辶)", structure: "半包圍結構（左下包圍）", parts: "辶（走路）＋ 周（圓周/表音）", family: "這、過、遠、進、送", meaning: "星期 (week)", words: "週末、每週、週一、週年慶", mnemonic: "一星期七天像走路「辶」繞了一「周」。" },
+      "末": { pinyin: "mò", zhuyin: "ㄇㄛˋ", radical: "木", structure: "獨體字", parts: "木（樹木）＋ 上方長橫（樹梢頂端）", family: "未、本、束、朱", meaning: "最後、結尾 (end)", words: "週末、期末、月末", mnemonic: "注意比較：「末」上面橫比較長（樹梢末端）；「未」下面橫比較長（還沒長到頂）。" },
+      "喜": { pinyin: "xǐ", zhuyin: "ㄒㄧˇ", radical: "口", structure: "上下結構", parts: "壴（鼓）＋ 口（大笑）", family: "嘻、嘉、鼓", meaning: "高興、愛好 (happy; to like)", words: "喜歡、恭喜、喜事", mnemonic: "敲起大鼓、張開「口」開心大笑就是「喜」。" },
+      "歡": { pinyin: "huān", zhuyin: "ㄏㄨㄢ", radical: "欠", structure: "左右結構", parts: "雚（表音）＋ 欠（張口呼氣）", family: "觀、勸、權、喝", meaning: "高興、喜愛 (joyous; happy)", words: "喜歡、歡迎、歡樂", mnemonic: "右邊是「欠」，張開嘴巴呼氣大喊歡迎。" },
+      "做": { pinyin: "zuò", zhuyin: "ㄗㄨㄛˋ", radical: "人 (亻)", structure: "左右結構", parts: "亻（人）＋ 故（表音）", family: "作、位、信、休", meaning: "從事、製造 (to do; to make)", words: "做菜、做飯、做事、做什麼", mnemonic: "「做」多指具體製造或動作（做菜）；「作」多指抽象或固定詞（作業、工作）。" },
+      "什": { pinyin: "shén", zhuyin: "ㄕㄣˊ", radical: "人 (亻)", structure: "左右結構", parts: "亻（人）＋ 十（數字）", family: "汁、計、針", meaning: "疑問代詞 (what)", words: "什麼、為什麼", mnemonic: "左邊「人」右邊「十」，合起來念 shén。" },
+      "麼": { pinyin: "me", zhuyin: "ㄇㄜ˙", radical: "麻", structure: "半包圍結構（左上包圍）", parts: "麻 ＋ 么", family: "磨、魔、廣", meaning: "助詞（無單獨詞義） (suffix particle)", words: "什麼、怎麼、這麼、那麼", mnemonic: "外籍生常漏寫右下的「么」，提醒先寫「麻」再寫「么」。" },
+      "我": { pinyin: "wǒ", zhuyin: "ㄨㄛˇ", radical: "戈", structure: "左右混合結構", parts: "手（變形）＋ 戈（兵器）", family: "找、俄、餓、哦", meaning: "第一人稱代詞 (I; me)", words: "我們、我的、自我", mnemonic: "筆順容易錯！右半邊記得先斜鉤、再撇、最後補上點。" },
+      "們": { pinyin: "men", zhuyin: "ㄇㄣ˙", radical: "人 (亻)", structure: "左右結構", parts: "亻（人）＋ 門（表音）", family: "問、聞、悶、間", meaning: "複數詞尾 (plural marker)", words: "我們、你們、他們、大家", mnemonic: "很多「人」聚在「門」口，所以「們」放在人稱後面表複數。" },
+      "一": { pinyin: "yī", zhuyin: "ㄧ", radical: "一", structure: "獨體字", parts: "一橫", family: "二、三、十", meaning: "數字 1 (one)", words: "一起、一共、一點", mnemonic: "注意一的變調規則：在四聲前念二聲，在一二三聲前念四聲。" },
+      "起": { pinyin: "qǐ", zhuyin: "ㄑㄧˇ", radical: "走", structure: "半包圍結構（左下包圍）", parts: "走（走路）＋ 己（自己）", family: "超、越、趕、趟", meaning: "站起來、開始 (to rise; together)", words: "一起、起床、起來、對不起", mnemonic: "「走」字底部捺要拉長，把「己」穩穩托在上面。" },
+      "去": { pinyin: "qù", zhuyin: "ㄑㄩˋ", radical: "厶", structure: "上下結構", parts: "土 ＋ 厶", family: "法、丟、却", meaning: "前往 (to go)", words: "去學校、出去、去年、過去", mnemonic: "上方是「土」（兩橫一豎），下方是「厶」。" },
+      "買": { pinyin: "mǎi", zhuyin: "ㄇㄞˇ", radical: "貝", structure: "上下結構", parts: "罒（網子）＋ 貝（古時候的錢）", family: "賣、貴、費、貨", meaning: "購買 (to buy)", words: "買東西、買書、買票", mnemonic: "用網子「罒」把錢「貝」收過來就是「買」；上面多一個「士」就是「賣」。" },
+      "咖": { pinyin: "kā", zhuyin: "ㄎㄚ", radical: "口", structure: "左右結構", parts: "口（嘴巴）＋ 加（表音）", family: "加、架、駕、嘉", meaning: "音譯字 (coffee)", words: "咖啡、咖啡館", mnemonic: "因為是喝進「口」裡的飲料，所以左邊是「口」。" },
+      "啡": { pinyin: "fēi", zhuyin: "ㄈㄟ", radical: "口", structure: "左右結構", parts: "口（嘴巴）＋ 非（表音）", family: "非、排、菲、悲", meaning: "音譯字 (coffee)", words: "咖啡", mnemonic: "「咖」和「啡」都是左「口」右表音偏旁。" },
+      "吧": { pinyin: "ba", zhuyin: "ㄅㄚ˙", radical: "口", structure: "左右結構", parts: "口（嘴巴）＋ 巴（表音）", family: "把、爸、肥、爬", meaning: "語氣助詞 (suggestion particle)", words: "好吧、走吧、酒吧", mnemonic: "「口」字旁表示語氣，唸輕聲。" },
+      "學": { pinyin: "xué", zhuyin: "ㄒㄩㄝˊ", radical: "子", structure: "上下結構", parts: "𦥯（雙手與屋頂）＋ 冖 ＋ 子（孩子）", family: "覺、字、孩、孫", meaning: "學習、研究 (to learn; to study)", words: "學生、學校、學習、大學", mnemonic: "孩子（子）在屋頂（冖）底下用雙手努力「學」習。" },
+      "校": { pinyin: "xiào", zhuyin: "ㄒㄧㄠˋ", radical: "木", structure: "左右結構", parts: "木（樹木）＋ 交（交流/表音）", family: "教、效、較、餃", meaning: "學校 (school)", words: "學校、校園、校長", mnemonic: "古時候學堂四周種滿「木」頭，讓學生「交」流學習。" },
+      "喝": { pinyin: "hē", zhuyin: "ㄏㄜ", radical: "口", structure: "左右結構", parts: "口（嘴巴）＋ 曷（表音）", family: "渴、唱、吃、咬", meaning: "飲用 (to drink)", words: "喝水、喝茶、喝咖啡", mnemonic: "「喝」水用「口」；口「渴」需要「氵」（水）。" },
+      "吃": { pinyin: "chī", zhuyin: "ㄔ", radical: "口", structure: "左右結構", parts: "口（嘴巴）＋ 乞（表音）", family: "喝、叫、吹、吐", meaning: "進食 (to eat)", words: "吃飯、好吃、吃藥", mnemonic: "用「口」來「吃」東西。" },
+      "茶": { pinyin: "chá", zhuyin: "ㄔㄚˊ", radical: "艸 (艹)", structure: "上中下結構", parts: "艹（植物）＋ 人 ＋ 木（茶樹）", family: "菜、花、藥、草", meaning: "茶葉、茶飲 (tea)", words: "喝茶、奶茶、茶杯", mnemonic: "「人」走在草（艹）與「木」的中間採「茶」。" },
+      "飯": { pinyin: "fàn", zhuyin: "ㄈㄢˋ", radical: "食 (飠)", structure: "左右結構", parts: "飠（食物）＋ 反（表音）", family: "餓、飽、館、餃", meaning: "米飯、餐食 (rice; meal)", words: "吃飯、炒飯、晚飯、飯店", mnemonic: "左邊是「食」字旁，只要跟食物有關大多有「飠」。" },
+      "麵": { pinyin: "miàn", zhuyin: "ㄇㄧㄢˋ", radical: "麥", structure: "半包圍結構（左下包圍）", parts: "麥（小麥）＋ 面（表音）", family: "麵包、麵條、牛肉麵", meaning: "麵粉製品 (noodles; flour)", words: "牛肉麵、麵包、拉麵", mnemonic: "左邊「麥」是穀物原料，所以「麵」用麥做。" },
+      "水": { pinyin: "shuǐ", zhuyin: "ㄕㄨㄟˇ", radical: "水", structure: "獨體字", parts: "象形（中間水流、兩側水花）", family: "冰、永、海、湯", meaning: "液體、水 (water)", words: "喝水、水果、水電", mnemonic: "筆順注意：先寫中間的豎鉤，再寫左邊橫撇，最後右邊撇捺。" },
+      "好": { pinyin: "hǎo", zhuyin: "ㄏㄠˇ", radical: "女", structure: "左右結構", parts: "女（媽媽）＋ 子（孩子）", family: "媽、妹、姐、她", meaning: "優良、美好 (good; well)", words: "你好、好吃、好玩、好久不見", mnemonic: "「女」人抱著「子」（孩子），是最美「好」的畫面。" },
+      "看": { pinyin: "kàn", zhuyin: "ㄎㄢˋ", radical: "目", structure: "上下結構", parts: "手（遮陽光）＋ 目（眼睛）", family: "眼、睡、睛、真", meaning: "觀看、閱讀 (to look; to watch)", words: "看書、看電影、看病", mnemonic: "把手「手」放在眼睛「目」上面遮太陽遠「看」。" },
+      "書": { pinyin: "shū", zhuyin: "ㄕㄨ", radical: "曰", structure: "獨體字", parts: "聿（毛筆）＋ 曰（說話/紙張）", family: "畫、筆、寫", meaning: "書籍 (book)", words: "看書、書店、圖書館", mnemonic: "古人拿毛筆寫下來的東西裝訂成「書」。" }
+    };
+
+    const BASIC_FILTER_SET = new Set(["的", "了", "是", "在", "有", "不", "我", "你", "他", "她", "這", "那", "個", "們"]);
+    const STORAGE_KEY = "tcsl_hanzi_ppt_video_custom_db_v3";
+
+    let customDb = {};
+    let currentTheme = "classic";
+    let layoutMode = "single";
+    let selectMode = "single";
+    let comboChars = [];
+    let comboStrokesMap = {};
+    let currentChar = "請";
+    let currentStrokes = null;
+    let extractedChars = [];
+    let writerInstance = null;
+    let showOutline = true;
+    let isRecording = false;
+    let gridColor = "#be123c"; // 預設田字格顏色（可自由更換）
+
+    // -------------------------------------------------------------------------
+    // 工具函式：Toast 通知、色彩轉換與雙語英文擷取
+    // -------------------------------------------------------------------------
+    function hexToRgba(hex, alpha = 0.35) {
+      let clean = (hex || "#be123c").replace("#", "");
+      if (clean.length === 3) clean = clean.split("").map(c => c + c).join("");
+      const r = parseInt(clean.substring(0, 2), 16) || 190;
+      const g = parseInt(clean.substring(2, 4), 16) || 18;
+      const b = parseInt(clean.substring(4, 6), 16) || 60;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function setGridColor(hex) {
+      gridColor = hex;
+      const picker = document.getElementById("optGridColor");
+      if (picker) picker.value = hex;
+      updateInteractiveGridStyle();
+      refreshPreviewCanvas();
+    }
+
+    function toggleGridColorControls() {
+      const showGrid = document.getElementById("optGridLines").checked;
+      const wrap = document.getElementById("gridColorPickerWrap");
+      if (wrap) {
+        if (showGrid) wrap.classList.remove("opacity-40", "pointer-events-none");
+        else wrap.classList.add("opacity-40", "pointer-events-none");
+      }
+      updateInteractiveGridStyle();
+      refreshPreviewCanvas();
+    }
+
+    function updateInteractiveGridStyle() {
+      const target = document.getElementById("hanziWriterTarget");
+      if (!target) return;
+      const showGrid = document.getElementById("optGridLines").checked;
+      if (showGrid) {
+        const lineRgba = hexToRgba(gridColor, 0.35);
+        target.style.border = `2px solid ${gridColor}`;
+        target.style.backgroundImage = `linear-gradient(to right, transparent 49.5%, ${lineRgba} 49.5%, ${lineRgba} 50.5%, transparent 50.5%), linear-gradient(to bottom, transparent 49.5%, ${lineRgba} 49.5%, ${lineRgba} 50.5%, transparent 50.5%)`;
+      } else {
+        target.style.border = "2px solid #e2e8f0";
+        target.style.backgroundImage = "none";
+      }
+    }
+
+    function showToast(msg, icon = "💡") {
+      const banner = document.getElementById("toastBanner");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastMessage").textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add("hidden"), 4000);
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+
+    function loadCustomDb() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) customDb = JSON.parse(raw) || {};
+      } catch (_) {}
+    }
+
+    function saveCustomDb() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customDb));
+      } catch (_) {}
+    }
+
+    function getCharMeta(ch) {
+      if (customDb[ch]) return customDb[ch];
+      if (BASE_HANZI_DB[ch]) return BASE_HANZI_DB[ch];
+      return {
+        pinyin: "待補充",
+        zhuyin: "待補充",
+        radical: "請查詢字典",
+        structure: "請老師點擊修改補充",
+        parts: "請點擊「老師自訂修改此字教學註記」輸入部件拆解",
+        family: "可搭配偏旁部首延伸",
+        meaning: "請老師依課文語境補充字義",
+        english: "",
+        words: ch,
+        mnemonic: "可引導學生觀察筆順動畫，找出熟悉的部件幫助記憶。"
+      };
+    }
+
+    function parseMeaning(meta) {
+      const rawMeaning = String(meta.meaning || "").trim();
+      const match = rawMeaning.match(/\(([^)]+)\)/);
+      const fromParens = match ? match[1].trim() : "";
+      const english = (meta.english && meta.english.trim()) ? meta.english.trim() : fromParens;
+      const chineseOnly = rawMeaning.replace(/\s*\([^)]*\)/g, "").trim();
+      return {
+        chineseOnly,
+        english,
+        full: english ? (rawMeaning.includes("(") ? rawMeaning : `${chineseOnly} (${english})`) : chineseOnly
+      };
+    }
+
+    function getDisplayOptions() {
+      return {
+        showPinyin: document.getElementById("optPinyin").checked,
+        showZhuyin: document.getElementById("optZhuyin").checked,
+        showEnglish: document.getElementById("optEnglish").checked,
+        showStrokes: document.getElementById("optStrokes").checked,
+        showGridLines: document.getElementById("optGridLines").checked,
+        gridColor: gridColor
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 主題與匯出模式切換
+    // -------------------------------------------------------------------------
+    function setSlideTheme(theme) {
+      currentTheme = theme;
+      const btns = {
+        classic: document.getElementById("btnThemeClassic"),
+        warm: document.getElementById("btnThemeWarm"),
+        navy: document.getElementById("btnThemeNavy")
+      };
+      Object.keys(btns).forEach(k => {
+        if (k === theme) {
+          btns[k].className = "px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer transition";
+        } else {
+          btns[k].className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition";
+        }
+      });
+      refreshPreviewCanvas();
+    }
+
+    function setLayoutMode(mode) {
+      layoutMode = mode;
+      const btnSingle = document.getElementById("btnModeSingle");
+      const btnFull = document.getElementById("btnModeFull");
+      if (mode === "single") {
+        btnSingle.className = "px-4 py-2 rounded-xl border-2 text-xs font-black cursor-pointer transition bg-rose-700 text-white border-rose-700 shadow-sm";
+        btnFull.className = "px-4 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer transition bg-white text-slate-700 border-slate-300 hover:border-rose-400";
+        document.getElementById("previewResolutionBadge").textContent = "目前預覽：僅生字單卡（學生用・600 × 760 px）";
+      } else {
+        btnFull.className = "px-4 py-2 rounded-xl border-2 text-xs font-black cursor-pointer transition bg-rose-700 text-white border-rose-700 shadow-sm";
+        btnSingle.className = "px-4 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer transition bg-white text-slate-700 border-slate-300 hover:border-rose-400";
+        document.getElementById("previewResolutionBadge").textContent = "目前預覽：含右側形音義（教師用 16:9 投影片・1280 × 720 px）";
+      }
+      refreshPreviewCanvas();
+    }
+
+    // -------------------------------------------------------------------------
+    // 組合生詞卡模式控制
+    // -------------------------------------------------------------------------
+    function setSelectMode(mode) {
+      selectMode = mode;
+      const btnSingle = document.getElementById("btnSelectModeSingle");
+      const btnCombo = document.getElementById("btnSelectModeCombo");
+      const controls = document.getElementById("comboControlsBar");
+
+      if (mode === "combo") {
+        btnCombo.className = "px-3.5 py-1.5 rounded-lg bg-rose-700 text-white shadow-sm cursor-pointer transition";
+        btnSingle.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition";
+        controls.classList.remove("hidden");
+        if (comboChars.length === 0 && currentChar) {
+          comboChars = [currentChar];
+          loadComboCharStrokes(currentChar);
+        }
+        updateComboDisplay();
+        showToast("已切換為「組合生詞卡模式」，請依序點選多個漢字（例如：請、問）合成一張圖卡！", "🧩");
+      } else {
+        btnSingle.className = "px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer transition";
+        btnCombo.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition";
+        controls.classList.add("hidden");
+      }
+      updateChipsStyle();
+      refreshPreviewCanvas();
+    }
+
+    function updateComboDisplay() {
+      const display = document.getElementById("comboSelectedDisplay");
+      display.textContent = comboChars.length > 0 ? comboChars.join("") : "—";
+    }
+
+    function clearComboChars() {
+      comboChars = [];
+      updateComboDisplay();
+      updateChipsStyle();
+      refreshPreviewCanvas();
+    }
+
+    function toggleComboChar(ch) {
+      const idx = comboChars.indexOf(ch);
+      if (idx >= 0) {
+        comboChars.splice(idx, 1);
+      } else {
+        comboChars.push(ch);
+        loadComboCharStrokes(ch);
+      }
+      currentChar = ch;
+      updateComboDisplay();
+      updateChipsStyle();
+      refreshPreviewCanvas();
+    }
+
+    function loadComboCharStrokes(ch) {
+      if (comboStrokesMap[ch] || typeof HanziWriter === "undefined") return;
+      HanziWriter.loadCharacterData(ch).then(data => {
+        if (data && data.strokes) {
+          comboStrokesMap[ch] = data.strokes;
+          refreshPreviewCanvas();
+        }
+      }).catch(() => {});
+    }
+
+    function updateChipsStyle() {
+      document.querySelectorAll("#hanziChipsBar button").forEach(btn => {
+        const ch = btn.dataset.char || btn.textContent;
+        if (selectMode === "combo") {
+          const order = comboChars.indexOf(ch);
+          if (order >= 0) {
+            btn.className = "relative w-11 h-11 rounded-xl bg-rose-700 text-white font-serif font-black text-xl shadow-sm cursor-pointer transition ring-2 ring-rose-300";
+            btn.innerHTML = `${ch}<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-900 text-[10px] font-sans font-black flex items-center justify-center shadow">${order + 1}</span>`;
+          } else {
+            btn.className = "relative w-11 h-11 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-800 border border-slate-300 font-serif font-bold text-xl cursor-pointer transition";
+            btn.textContent = ch;
+          }
+        } else {
+          btn.className = ch === currentChar
+            ? "w-11 h-11 rounded-xl bg-rose-700 text-white font-serif font-black text-xl shadow-sm cursor-pointer transition"
+            : "w-11 h-11 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-800 border border-slate-300 font-serif font-bold text-xl cursor-pointer transition";
+          btn.textContent = ch;
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 課文抽字與漢字切換
+    // -------------------------------------------------------------------------
+    function extractHanziList() {
+      const text = document.getElementById("inputText").value || "";
+      const filterBasic = document.getElementById("filterBasicToggle").checked;
+      const matches = text.match(/[\u4e00-\u9fa5]/g) || [];
+      const unique = [];
+      const seen = new Set();
+
+      matches.forEach(ch => {
+        if (seen.has(ch)) return;
+        if (filterBasic && BASIC_FILTER_SET.has(ch)) return;
+        seen.add(ch);
+        unique.push(ch);
+      });
+
+      extractedChars = unique;
+      document.getElementById("hanziCountBadge").textContent = `共抽出 ${unique.length} 個不重複漢字`;
+
+      const bar = document.getElementById("hanziChipsBar");
+      bar.innerHTML = "";
+
+      if (unique.length === 0) {
+        bar.innerHTML = `<span class="text-xs text-slate-400">找不到符合條件的漢字，請輸入中文文字或取消勾選過濾。</span>`;
+        return;
+      }
+
+      unique.forEach(ch => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.char = ch;
+        btn.textContent = ch;
+        btn.className = ch === currentChar
+          ? "w-11 h-11 rounded-xl bg-rose-700 text-white font-serif font-black text-xl shadow-sm cursor-pointer transition"
+          : "w-11 h-11 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-800 border border-slate-300 font-serif font-bold text-xl cursor-pointer transition";
+        btn.onclick = () => {
+          if (selectMode === "combo") {
+            toggleComboChar(ch);
+          } else {
+            selectChar(ch);
+          }
+        };
+        bar.appendChild(btn);
+      });
+      updateChipsStyle();
+
+      if (!unique.includes(currentChar)) {
+        selectChar(unique[0]);
+      } else {
+        selectChar(currentChar);
+      }
+    }
+
+    function updateTeacherRefPanel(ch, strokes) {
+      const m = getCharMeta(ch);
+      const parsed = parseMeaning(m);
+      document.getElementById("refRadical").textContent = m.radical;
+      document.getElementById("refStructure").textContent = m.structure;
+      document.getElementById("refParts").textContent = m.parts;
+      document.getElementById("refFamily").textContent = m.family;
+      document.getElementById("refPinyinZhuyin").textContent = `${m.pinyin} / ${m.zhuyin}`;
+      document.getElementById("refEnglish").textContent = parsed.english || "（尚未填寫）";
+      document.getElementById("refMeaning").textContent = parsed.chineseOnly || m.meaning;
+      document.getElementById("refWords").textContent = m.words;
+      document.getElementById("refMnemonic").textContent = m.mnemonic;
+
+      const label = document.getElementById("refStrokeCountLabel");
+      const row = document.getElementById("refStrokeStepsRow");
+      if (!strokes || strokes.length === 0) {
+        label.textContent = "讀取中 / 暫無資料";
+        row.innerHTML = `<span class="text-xs text-slate-400">（需連網載入 Hanzi Writer 筆順資料）</span>`;
+        return;
+      }
+      label.textContent = `共 ${strokes.length} 畫`;
+      row.innerHTML = "";
+      strokes.forEach((_, idx) => {
+        const box = document.createElement("div");
+        box.className = "flex flex-col items-center bg-white border border-slate-300 rounded p-0.5";
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", 36);
+        svg.setAttribute("height", 36);
+        svg.setAttribute("viewBox", "0 0 1024 1024");
+
+        const l1 = document.createElementNS(svgNS, "line");
+        l1.setAttribute("x1", "512"); l1.setAttribute("y1", "0");
+        l1.setAttribute("x2", "512"); l1.setAttribute("y2", "1024");
+        l1.setAttribute("stroke", "#f1f5f9"); l1.setAttribute("stroke-width", "18");
+        svg.appendChild(l1);
+        const l2 = document.createElementNS(svgNS, "line");
+        l2.setAttribute("x1", "0"); l2.setAttribute("y1", "512");
+        l2.setAttribute("x2", "1024"); l2.setAttribute("y2", "512");
+        l2.setAttribute("stroke", "#f1f5f9"); l2.setAttribute("stroke-width", "18");
+        svg.appendChild(l2);
+
+        const g = document.createElementNS(svgNS, "g");
+        g.setAttribute("transform", "scale(1, -1) translate(0, -900)");
+        for (let i = 0; i <= idx; i++) {
+          const p = document.createElementNS(svgNS, "path");
+          p.setAttribute("d", strokes[i]);
+          p.setAttribute("fill", i === idx ? "#be123c" : "#334155");
+          g.appendChild(p);
+        }
+        svg.appendChild(g);
+        box.appendChild(svg);
+
+        const num = document.createElement("span");
+        num.className = "text-[9px] font-mono text-slate-400 leading-none mt-0.5";
+        num.textContent = idx + 1;
+        box.appendChild(num);
+        row.appendChild(box);
+      });
+    }
+
+    function selectChar(ch) {
+      currentChar = ch;
+      currentStrokes = null;
+
+      updateChipsStyle();
+      refreshPreviewCanvas();
+      updateTeacherRefPanel(ch, null);
+
+      const target = document.getElementById("hanziWriterTarget");
+      target.innerHTML = "";
+      document.getElementById("writerStatusText").textContent = "載入真實筆順資料中...";
+      document.getElementById("videoProgressText").textContent = "";
+
+      if (typeof HanziWriter !== "undefined") {
+        try {
+          writerInstance = HanziWriter.create("hanziWriterTarget", ch, {
+            width: 216,
+            height: 216,
+            padding: 12,
+            showOutline: showOutline,
+            strokeColor: "#0f172a",
+            outlineColor: "#cbd5e1",
+            radicalColor: "#be123c",
+            delayBetweenStrokes: 260,
+            strokeAnimationSpeed: 1
+          });
+
+          HanziWriter.loadCharacterData(ch).then(charData => {
+            if (!charData || !charData.strokes) {
+              document.getElementById("writerStatusText").textContent = "此字暫無外部筆順資料。";
+              return;
+            }
+            currentStrokes = charData.strokes;
+            comboStrokesMap[ch] = charData.strokes;
+            document.getElementById("writerStatusText").textContent = `已載入「${ch}」（共 ${currentStrokes.length} 畫）！可播放動畫、描寫測驗或匯出 .webm 影片。`;
+            refreshPreviewCanvas();
+            updateTeacherRefPanel(ch, currentStrokes);
+          }).catch(() => {
+            document.getElementById("writerStatusText").textContent = "此字暫無外部筆順資料（可能需連網載入 CDN）。";
+          });
+        } catch (err) {
+          target.innerHTML = `<span class="font-serif text-8xl text-slate-900">${ch}</span>`;
+          document.getElementById("writerStatusText").textContent = "目前離線，顯示靜態田字格字形。";
+        }
+      } else {
+        target.innerHTML = `<span class="font-serif text-8xl text-slate-900">${ch}</span>`;
+        document.getElementById("writerStatusText").textContent = "目前無法連線至筆順資料庫，顯示靜態田字格。";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 原生 HTML5 Canvas 2D API 繪製核心（支援隱藏格線與自訂格線顏色）
+    // -------------------------------------------------------------------------
+    function drawRoundRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 2) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+      const chars = Array.from(text || "");
+      let line = "";
+      let currY = y;
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, currY);
+          line = chars[i];
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) ctx.fillText(line, x, currY);
+      return currY + lineHeight;
+    }
+
+    function getThemeColors(theme) {
+      if (theme === "warm") {
+        return {
+          bg: "#fdf8ee", border: "#e7d8c0", subBg: "#fffdf9", subBorder: "#e6d7be",
+          text: "#292524", label: "#78716c", strokeBoxBg: "#ffffff", strokeBoxBorder: "#d6c5ab"
+        };
+      }
+      if (theme === "navy") {
+        return {
+          bg: "#0f172a", border: "#334155", subBg: "#1e293b", subBorder: "#334155",
+          text: "#f8fafc", label: "#cbd5e1", strokeBoxBg: "#f8fafc", strokeBoxBorder: "#475569"
+        };
+      }
+      return {
+        bg: "#ffffff", border: "#cbd5e1", subBg: "#f8fafc", subBorder: "#e2e8f0",
+        text: "#0f172a", label: "#475569", strokeBoxBg: "#ffffff", strokeBoxBorder: "#cbd5e1"
+      };
+    }
+
+    // 繪製【僅生字單卡（學生用）】模式 (600 × 760)
+    function drawSingleCardOnCanvas(canvas, ctx, strokes) {
+      const W = 600, H = 760;
+      canvas.width = W;
+      canvas.height = H;
+
+      const c = getThemeColors(currentTheme);
+      const m = getCharMeta(currentChar);
+      const opts = getDisplayOptions();
+      const parsed = parseMeaning(m);
+
+      if (currentTheme === "navy") {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      drawRoundRect(ctx, 40, 40, W - 80, H - 80, 32, c.subBg, c.subBorder, 2);
+
+      // 田字格（依勾選決定是否顯示紅框／十字線與顏色）
+      const boxSize = 320;
+      const boxX = (W - boxSize) / 2;
+      const boxY = 98;
+      if (opts.showGridLines) {
+        drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 22, "#ffffff", opts.gridColor, 5);
+        ctx.strokeStyle = hexToRgba(opts.gridColor, 0.35);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(boxX + boxSize / 2, boxY); ctx.lineTo(boxX + boxSize / 2, boxY + boxSize);
+        ctx.moveTo(boxX, boxY + boxSize / 2); ctx.lineTo(boxX + boxSize, boxY + boxSize / 2);
+        ctx.stroke();
+      } else {
+        drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 22, "#ffffff", null);
+      }
+
+      if (strokes && strokes.length > 0 && typeof Path2D !== "undefined") {
+        ctx.save();
+        const pad = 26;
+        const scale = (boxSize - pad * 2) / 1024;
+        ctx.translate(boxX + pad, boxY + pad + 900 * scale);
+        ctx.scale(scale, -scale);
+        ctx.fillStyle = "#0f172a";
+        strokes.forEach(d => ctx.fill(new Path2D(d)));
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "900 220px 'Noto Serif TC', serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(currentChar, W / 2, boxY + boxSize / 2 + 10);
+      }
+
+      let currY = 472;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (opts.showPinyin) {
+        ctx.fillStyle = c.text;
+        ctx.font = "900 50px 'Noto Sans TC', sans-serif";
+        ctx.fillText(m.pinyin, W / 2, currY);
+        currY += 56;
+      }
+
+      if (opts.showZhuyin) {
+        ctx.fillStyle = c.label;
+        ctx.font = "700 32px 'Noto Sans TC', sans-serif";
+        ctx.fillText(m.zhuyin, W / 2, currY);
+        currY += 48;
+      }
+
+      if (opts.showStrokes) {
+        const strokeLabel = strokes ? `${strokes.length} 畫` : "筆畫待查";
+        const pillW = 148, pillH = 44;
+        const pillX = (W - pillW) / 2;
+        const pillY = currY - 12;
+        drawRoundRect(ctx, pillX, pillY, pillW, pillH, 22, opts.gridColor, null);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 22px 'Noto Sans TC', sans-serif";
+        ctx.fillText(strokeLabel, W / 2, pillY + pillH / 2 + 1);
+        currY += 58;
+      }
+
+      if (opts.showEnglish && parsed.english) {
+        ctx.fillStyle = currentTheme === "navy" ? "#e2e8f0" : "#334155";
+        ctx.font = "700 25px 'Noto Sans TC', sans-serif";
+        ctx.fillText(parsed.english, W / 2, currY + 4);
+      }
+    }
+
+    // 繪製【組合生詞卡】模式
+    function drawComboCardOnCanvas(canvas, ctx, chars) {
+      const count = Math.max(1, chars.length);
+      const cellW = 360;
+      const cellGap = 36;
+      const outerPad = 56;
+      const W = outerPad * 2 + count * cellW + (count - 1) * cellGap;
+      const H = 680;
+      canvas.width = W;
+      canvas.height = H;
+
+      const c = getThemeColors(currentTheme);
+      const opts = getDisplayOptions();
+      const customEnglish = (document.getElementById("comboEnglishInput")?.value || "").trim();
+
+      if (currentTheme === "navy") {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      drawRoundRect(ctx, 32, 32, W - 64, H - 64, 30, c.subBg, c.subBorder, 2);
+
+      const boxSize = 280;
+      const boxY = 82;
+      let totalStrokes = 0;
+      let allStrokesLoaded = true;
+
+      chars.forEach((ch, idx) => {
+        const cellX = outerPad + idx * (cellW + cellGap);
+        const boxX = cellX + (cellW - boxSize) / 2;
+        const m = getCharMeta(ch);
+        const strokes = comboStrokesMap[ch] || (ch === currentChar ? currentStrokes : null);
+
+        if (strokes && strokes.length > 0) {
+          totalStrokes += strokes.length;
+        } else {
+          allStrokesLoaded = false;
+        }
+
+        if (opts.showGridLines) {
+          drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 20, "#ffffff", opts.gridColor, 5);
+          ctx.strokeStyle = hexToRgba(opts.gridColor, 0.35);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(boxX + boxSize / 2, boxY); ctx.lineTo(boxX + boxSize / 2, boxY + boxSize);
+          ctx.moveTo(boxX, boxY + boxSize / 2); ctx.lineTo(boxX + boxSize, boxY + boxSize / 2);
+          ctx.stroke();
+        } else {
+          drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 20, "#ffffff", null);
+        }
+
+        if (strokes && strokes.length > 0 && typeof Path2D !== "undefined") {
+          ctx.save();
+          const pad = 22;
+          const scale = (boxSize - pad * 2) / 1024;
+          ctx.translate(boxX + pad, boxY + pad + 900 * scale);
+          ctx.scale(scale, -scale);
+          ctx.fillStyle = "#0f172a";
+          strokes.forEach(d => ctx.fill(new Path2D(d)));
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "900 196px 'Noto Serif TC', serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ch, boxX + boxSize / 2, boxY + boxSize / 2 + 8);
+        }
+
+        let yCursor = 414;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (opts.showPinyin) {
+          ctx.fillStyle = c.text;
+          ctx.font = "900 40px 'Noto Sans TC', sans-serif";
+          ctx.fillText(m.pinyin, cellX + cellW / 2, yCursor);
+          yCursor += 44;
+        }
+        if (opts.showZhuyin) {
+          ctx.fillStyle = c.label;
+          ctx.font = "700 26px 'Noto Sans TC', sans-serif";
+          ctx.fillText(m.zhuyin, cellX + cellW / 2, yCursor);
+        }
+      });
+
+      let footerY = 534;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (opts.showStrokes) {
+        const strokeText = allStrokesLoaded && totalStrokes > 0
+          ? `共 ${totalStrokes} 畫`
+          : `共 ${chars.length} 字`;
+        const pillW = 160, pillH = 42;
+        const pillX = (W - pillW) / 2;
+        drawRoundRect(ctx, pillX, footerY - pillH / 2, pillW, pillH, 21, opts.gridColor, null);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 21px 'Noto Sans TC', sans-serif";
+        ctx.fillText(strokeText, W / 2, footerY + 1);
+        footerY += 56;
+      }
+
+      if (opts.showEnglish) {
+        const fallbackEng = chars.map(ch => parseMeaning(getCharMeta(ch)).english).filter(Boolean).join(" · ");
+        const engText = customEnglish || fallbackEng || "";
+        if (engText) {
+          ctx.fillStyle = currentTheme === "navy" ? "#e2e8f0" : "#334155";
+          ctx.font = "700 26px 'Noto Sans TC', sans-serif";
+          ctx.fillText(engText, W / 2, footerY + 4);
+        }
+      }
+    }
+
+    // 繪製【含右側形音義（教師用 16:9 投影片）】模式 (1280 × 720)
+    function drawFullSlideOnCanvas(canvas, ctx, strokes) {
+      const W = 1280, H = 720;
+      canvas.width = W;
+      canvas.height = H;
+
+      const c = getThemeColors(currentTheme);
+      const m = getCharMeta(currentChar);
+      const opts = getDisplayOptions();
+      const parsed = parseMeaning(m);
+      const displayMeaning = opts.showEnglish ? parsed.full : parsed.chineseOnly;
+
+      if (currentTheme === "navy") {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e293b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      drawRoundRect(ctx, 40, 36, 360, 504, 24, c.subBg, c.subBorder, 2);
+
+      const boxX = 100, boxY = 76, boxSize = 240;
+      if (opts.showGridLines) {
+        drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 16, "#ffffff", opts.gridColor, 4);
+        ctx.strokeStyle = hexToRgba(opts.gridColor, 0.35);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(boxX + boxSize / 2, boxY); ctx.lineTo(boxX + boxSize / 2, boxY + boxSize);
+        ctx.moveTo(boxX, boxY + boxSize / 2); ctx.lineTo(boxX + boxSize, boxY + boxSize / 2);
+        ctx.stroke();
+      } else {
+        drawRoundRect(ctx, boxX, boxY, boxSize, boxSize, 16, "#ffffff", null);
+      }
+
+      if (strokes && strokes.length > 0 && typeof Path2D !== "undefined") {
+        ctx.save();
+        const pad = 20;
+        const scale = (boxSize - pad * 2) / 1024;
+        ctx.translate(boxX + pad, boxY + pad + 900 * scale);
+        ctx.scale(scale, -scale);
+        ctx.fillStyle = "#0f172a";
+        strokes.forEach(d => ctx.fill(new Path2D(d)));
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "900 175px 'Noto Serif TC', serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(currentChar, boxX + boxSize / 2, boxY + boxSize / 2 + 8);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      let leftY = 368;
+      if (opts.showPinyin) {
+        ctx.fillStyle = c.text;
+        ctx.font = "900 38px 'Noto Sans TC', sans-serif";
+        ctx.fillText(m.pinyin, 220, leftY);
+        leftY += 42;
+      }
+      if (opts.showZhuyin) {
+        ctx.fillStyle = c.label;
+        ctx.font = "700 26px 'Noto Sans TC', sans-serif";
+        ctx.fillText(m.zhuyin, 220, leftY);
+        leftY += 38;
+      }
+      if (opts.showStrokes) {
+        const strokeLabel = strokes ? `${strokes.length} 畫` : "筆畫待查";
+        const pillY = Math.max(leftY - 8, 434);
+        drawRoundRect(ctx, 155, pillY, 130, 38, 19, opts.gridColor, null);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 20px 'Noto Sans TC', sans-serif";
+        ctx.fillText(strokeLabel, 220, pillY + 19);
+        leftY = pillY + 56;
+      }
+      if (opts.showEnglish && parsed.english) {
+        ctx.fillStyle = c.label;
+        ctx.font = "700 20px 'Noto Sans TC', sans-serif";
+        ctx.fillText(parsed.english, 220, Math.min(leftY, 506));
+      }
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+
+      drawRoundRect(ctx, 426, 36, 814, 198, 20, c.subBg, c.subBorder, 2);
+      drawRoundRect(ctx, 452, 56, 44, 30, 8, "#047857", null);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 19px 'Noto Sans TC', sans-serif";
+      ctx.fillText("形", 464, 60);
+      ctx.fillStyle = c.label;
+      ctx.font = "700 18px 'Noto Sans TC', sans-serif";
+      ctx.fillText("部首、結構、部件拆解與同部件家族字", 508, 60);
+
+      ctx.fillStyle = c.text;
+      ctx.font = "700 23px 'Noto Sans TC', sans-serif";
+      ctx.fillText(`部首：${m.radical}`, 452, 102);
+      ctx.fillText(`結構：${m.structure}`, 800, 102);
+      ctx.fillText(`拆解：${m.parts}`, 452, 142);
+      ctx.fillText(`家族字：${m.family}`, 452, 182);
+
+      drawRoundRect(ctx, 426, 250, 814, 138, 20, c.subBg, c.subBorder, 2);
+      drawRoundRect(ctx, 452, 270, 44, 30, 8, "#1d4ed8", null);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 19px 'Noto Sans TC', sans-serif";
+      ctx.fillText("義", 464, 274);
+      ctx.fillStyle = c.label;
+      ctx.font = "700 18px 'Noto Sans TC', sans-serif";
+      ctx.fillText("核心字義與常用詞彙", 508, 274);
+
+      ctx.fillStyle = c.text;
+      ctx.font = "700 22px 'Noto Sans TC', sans-serif";
+      ctx.fillText(`字義：${displayMeaning}`, 452, 314);
+      ctx.fillText(`常用詞：${m.words}`, 452, 349);
+
+      drawRoundRect(ctx, 426, 404, 814, 136, 20, c.subBg, c.subBorder, 2);
+      drawRoundRect(ctx, 452, 424, 44, 30, 8, "#d97706", null);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 19px 'Noto Sans TC', sans-serif";
+      ctx.fillText("記", 464, 428);
+      ctx.fillStyle = c.label;
+      ctx.font = "700 18px 'Noto Sans TC', sans-serif";
+      ctx.fillText("老師記憶口訣 / 易錯提醒", 508, 428);
+
+      ctx.fillStyle = c.text;
+      ctx.font = "500 21px 'Noto Sans TC', sans-serif";
+      drawWrappedText(ctx, m.mnemonic, 452, 466, 762, 30);
+
+      drawRoundRect(ctx, 40, 560, 1200, 126, 20, c.subBg, c.subBorder, 2);
+      ctx.fillStyle = c.label;
+      ctx.font = "700 17px 'Noto Sans TC', sans-serif";
+      ctx.fillText("逐筆筆畫分解（由左至右，紅色為當筆新增筆畫）", 62, 574);
+
+      if (strokes && strokes.length > 0 && typeof Path2D !== "undefined") {
+        const count = strokes.length;
+        const maxPerRow = Math.min(count, 20);
+        const availW = 1156;
+        const gap = 8;
+        const sSize = Math.min(52, Math.floor((availW - gap * (maxPerRow - 1)) / maxPerRow));
+        const startX = 62;
+        const startY = 602;
+
+        strokes.forEach((_, idx) => {
+          if (idx >= 20) return;
+          const sx = startX + idx * (sSize + gap);
+          drawRoundRect(ctx, sx, startY, sSize, sSize, 6, c.strokeBoxBg, c.strokeBoxBorder, 1.5);
+
+          ctx.save();
+          const pScale = (sSize - 8) / 1024;
+          ctx.translate(sx + 4, startY + 4 + 900 * pScale);
+          ctx.scale(pScale, -pScale);
+          for (let i = 0; i <= idx; i++) {
+            ctx.fillStyle = i === idx ? "#be123c" : "#334155";
+            ctx.fill(new Path2D(strokes[i]));
+          }
+          ctx.restore();
+
+          ctx.fillStyle = c.label;
+          ctx.font = "700 12px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(String(idx + 1), sx + sSize / 2, startY + sSize + 6);
+          ctx.textAlign = "left";
+        });
+      } else {
+        ctx.fillStyle = c.label;
+        ctx.font = "500 18px 'Noto Sans TC', sans-serif";
+        ctx.fillText("（目前離線或尚無筆順資料，請連網後重試）", 62, 624);
+      }
+    }
+
+    function refreshPreviewCanvas() {
+      const canvas = document.getElementById("previewCanvas");
+      const ctx = canvas.getContext("2d");
+      const badge = document.getElementById("previewResolutionBadge");
+
+      if (selectMode === "combo" && comboChars.length > 0) {
+        drawComboCardOnCanvas(canvas, ctx, comboChars);
+        if (badge) {
+          badge.textContent = `目前預覽：組合生詞卡「${comboChars.join("")}」（${canvas.width} × ${canvas.height} px）`;
+        }
+        return;
+      }
+
+      if (layoutMode === "single") {
+        drawSingleCardOnCanvas(canvas, ctx, currentStrokes);
+        if (badge) badge.textContent = "目前預覽：僅生字單卡（學生用・600 × 760 px）";
+      } else {
+        drawFullSlideOnCanvas(canvas, ctx, currentStrokes);
+        if (badge) badge.textContent = "目前預覽：含右側形音義（教師用 16:9 投影片・1280 × 720 px）";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PNG 下載、剪貼簿複製與純文字複製
+    // -------------------------------------------------------------------------
+    async function downloadNativePng() {
+      const canvas = document.getElementById("previewCanvas");
+      refreshPreviewCanvas();
+      let filename = "";
+      if (selectMode === "combo" && comboChars.length > 0) {
+        filename = `${comboChars.join("")}.png`;
+      } else {
+        const suffix = layoutMode === "single" ? "生字單卡_600x760" : "PPT投影片_1280x720";
+        filename = `${currentChar}_${suffix}.png`;
+      }
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast(`已下載「${filename}」！小畫家與 PPT 開啟 100% 不跑版。`, "✅");
+    }
+
+    async function copyNativePng() {
+      const canvas = document.getElementById("previewCanvas");
+      refreshPreviewCanvas();
+      let filename = "";
+      let labelName = "";
+      if (selectMode === "combo" && comboChars.length > 0) {
+        labelName = comboChars.join("");
+        filename = `${labelName}.png`;
+      } else {
+        const suffix = layoutMode === "single" ? "生字單卡_600x760" : "PPT投影片_1280x720";
+        labelName = currentChar;
+        filename = `${currentChar}_${suffix}.png`;
+      }
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast("圖片轉換失敗。", "⚠️");
+          return;
+        }
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            showToast(`已將「${labelName}」字卡複製到剪貼簿！直接到 PPT 按 Ctrl+V 即可貼上。`, "✅");
+          } else {
+            throw new Error("ClipboardItem not supported");
+          }
+        } catch (_) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("目前環境限制直接寫入圖片剪貼簿，已自動為您下載 PNG 檔案！", "💡");
+        }
+      }, "image/png");
+    }
+
+    function copyPptPlainText() {
+      const m = getCharMeta(currentChar);
+      const parsed = parseMeaning(m);
+      const strokeText = currentStrokes ? `${currentStrokes.length} 畫` : "待查";
+      const text = [
+        `【漢字】${currentChar}（${strokeText}）`,
+        `【音】拼音：${m.pinyin}｜注音：${m.zhuyin}`,
+        `【形】部首：${m.radical}｜結構：${m.structure}`,
+        `【拆解】${m.parts}`,
+        `【家族字】${m.family}`,
+        `【義】${parsed.full}`,
+        `【常用詞】${m.words}`,
+        `【記憶口訣】${m.mnemonic}`
+      ].join("\n");
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(`已複製「${currentChar}」的完整教學文字！`, "📝");
+      } catch (_) {
+        showToast("複製失敗，請手動複製。", "⚠️");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // -------------------------------------------------------------------------
+    // 一鍵匯出筆順動畫影片 (.webm) (640×640 Canvas + MediaRecorder)
+    // -------------------------------------------------------------------------
+    async function exportStrokeVideo() {
+      if (isRecording) return;
+
+      if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+        showToast("您的瀏覽器不支援 MediaRecorder 影片錄製，建議使用最新版 Chrome 或 Edge。", "⚠️");
+        return;
+      }
+
+      const progressEl = document.getElementById("videoProgressText");
+      const btn = document.getElementById("btnExportVideo");
+
+      let strokes = currentStrokes;
+      if (!strokes && typeof HanziWriter !== "undefined") {
+        progressEl.textContent = "正在載入筆順資料...";
+        try {
+          const data = await HanziWriter.loadCharacterData(currentChar);
+          if (data && data.strokes) strokes = data.strokes;
+        } catch (_) {}
+      }
+
+      if (!strokes || strokes.length === 0) {
+        showToast("無法抓取此字的筆順資料，請確認網路連線或換一個字試試。", "⚠️");
+        progressEl.textContent = "";
+        return;
+      }
+
+      const canvas = document.getElementById("videoRecordCanvas");
+      const ctx = canvas.getContext("2d");
+      const m = getCharMeta(currentChar);
+      const opts = getDisplayOptions();
+      const total = strokes.length;
+
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+
+      let recorder;
+      const chunks = [];
+      try {
+        const stream = canvas.captureStream(30);
+        recorder = new MediaRecorder(stream, { mimeType });
+      } catch (e) {
+        showToast("啟動影片錄製器失敗，請改用 Chrome 或 Edge 瀏覽器。", "⚠️");
+        return;
+      }
+
+      isRecording = true;
+      btn.disabled = true;
+      btn.classList.add("opacity-60", "cursor-not-allowed");
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${currentChar}_筆順動畫.webm`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        isRecording = false;
+        btn.disabled = false;
+        btn.classList.remove("opacity-60", "cursor-not-allowed");
+        progressEl.textContent = `✅ 已完成下載「${currentChar}_筆順動畫.webm」！`;
+        showToast(`已成功匯出「${currentChar}_筆順動畫.webm」影片！`, "🎬");
+      };
+
+      function drawFrame(completedCount, activeIdx, activeAlpha) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 640, 640);
+
+        const titleParts = [currentChar];
+        if (opts.showPinyin) titleParts.push(m.pinyin);
+        if (opts.showZhuyin) titleParts.push(m.zhuyin);
+        const titleStr = titleParts.join("  ") + (opts.showStrokes ? `（共 ${total} 畫）` : "");
+
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "900 32px 'Noto Sans TC', sans-serif";
+        ctx.fillText(titleStr, 320, 48);
+
+        const gx = 90, gy = 92, gs = 460;
+        if (opts.showGridLines) {
+          drawRoundRect(ctx, gx, gy, gs, gs, 20, "#ffffff", opts.gridColor, 6);
+          ctx.strokeStyle = hexToRgba(opts.gridColor, 0.3);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(gx + gs / 2, gy); ctx.lineTo(gx + gs / 2, gy + gs);
+          ctx.moveTo(gx, gy + gs / 2); ctx.lineTo(gx + gs, gy + gs / 2);
+          ctx.stroke();
+        } else {
+          drawRoundRect(ctx, gx, gy, gs, gs, 20, "#ffffff", null);
+        }
+
+        ctx.save();
+        const pad = 28;
+        const scale = (gs - pad * 2) / 1024;
+        ctx.translate(gx + pad, gy + pad + 900 * scale);
+        ctx.scale(scale, -scale);
+
+        ctx.fillStyle = "#e2e8f0";
+        strokes.forEach(d => ctx.fill(new Path2D(d)));
+
+        ctx.fillStyle = "#0f172a";
+        for (let i = 0; i < completedCount; i++) {
+          ctx.fill(new Path2D(strokes[i]));
+        }
+
+        if (activeIdx >= 0 && activeIdx < total) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.15, Math.min(1, activeAlpha));
+          ctx.fillStyle = opts.showGridLines ? opts.gridColor : "#dc2626";
+          ctx.fill(new Path2D(strokes[activeIdx]));
+          ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "700 22px 'Noto Sans TC', sans-serif";
+        const shownNum = activeIdx >= 0 ? activeIdx + 1 : completedCount;
+        ctx.fillText(`第 ${shownNum} / ${total} 畫`, 320, 594);
+      }
+
+      recorder.start();
+      const strokeDrawMs = 380;
+      const strokePauseMs = 180;
+      const perStrokeTotal = strokeDrawMs + strokePauseMs;
+      const endHoldMs = 1000;
+      const totalDuration = total * perStrokeTotal + endHoldMs;
+
+      let startTime = null;
+      function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+
+        if (elapsed >= totalDuration) {
+          drawFrame(total, -1, 1);
+          progressEl.textContent = "影片封裝下載中...";
+          recorder.stop();
+          return;
+        }
+
+        const currentStrokeIdx = Math.floor(elapsed / perStrokeTotal);
+        if (currentStrokeIdx < total) {
+          const inStrokeTime = elapsed % perStrokeTotal;
+          if (inStrokeTime < strokeDrawMs) {
+            drawFrame(currentStrokeIdx, currentStrokeIdx, inStrokeTime / strokeDrawMs);
+          } else {
+            drawFrame(currentStrokeIdx + 1, currentStrokeIdx, 1);
+          }
+          progressEl.textContent = `錄製中... 第 ${currentStrokeIdx + 1} / ${total} 畫`;
+        } else {
+          drawFrame(total, -1, 1);
+          progressEl.textContent = "繪製完成，停留 1 秒收尾中...";
+        }
+        requestAnimationFrame(step);
+      }
+
+      drawFrame(0, -1, 0);
+      requestAnimationFrame(step);
+    }
+
+    // -------------------------------------------------------------------------
+    // 互動筆順與發音控制
+    // -------------------------------------------------------------------------
+    function animateHanzi() {
+      if (writerInstance) {
+        document.getElementById("writerStatusText").textContent = "正在播放筆順動畫...";
+        writerInstance.animateCharacter({
+          onComplete: () => {
+            document.getElementById("writerStatusText").textContent = "動畫播放完畢！";
+          }
+        });
+      }
+    }
+
+    function quizHanzi() {
+      if (writerInstance) {
+        document.getElementById("writerStatusText").textContent = "請直接用滑鼠或手指在框內照筆順描寫！";
+        writerInstance.quiz({
+          onComplete: () => {
+            document.getElementById("writerStatusText").textContent = `太棒了！你已正確寫完「${currentChar}」！`;
+          }
+        });
+      }
+    }
+
+    function toggleOutline() {
+      showOutline = !showOutline;
+      if (writerInstance) {
+        if (showOutline) writerInstance.showOutline();
+        else writerInstance.hideOutline();
+      }
+    }
+
+    function speakCurrentChar() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(currentChar);
+        utter.lang = "zh-TW";
+        utter.rate = 0.8;
+        window.speechSynthesis.speak(utter);
+      } else {
+        showToast("您的瀏覽器不支援語音合成功能。", "⚠️");
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 編輯彈窗
+    // -------------------------------------------------------------------------
+    function openEditModal() {
+      const m = getCharMeta(currentChar);
+      const parsed = parseMeaning(m);
+      document.getElementById("editCharTitle").textContent = currentChar;
+      document.getElementById("editPinyin").value = m.pinyin;
+      document.getElementById("editZhuyin").value = m.zhuyin;
+      document.getElementById("editRadical").value = m.radical;
+      document.getElementById("editStructure").value = m.structure;
+      document.getElementById("editEnglish").value = parsed.english || "";
+      document.getElementById("editParts").value = m.parts;
+      document.getElementById("editFamily").value = m.family;
+      document.getElementById("editMeaning").value = m.meaning;
+      document.getElementById("editWords").value = m.words;
+      document.getElementById("editMnemonic").value = m.mnemonic;
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+    }
+
+    function saveEditModal() {
+      customDb[currentChar] = {
+        pinyin: document.getElementById("editPinyin").value.trim(),
+        zhuyin: document.getElementById("editZhuyin").value.trim(),
+        radical: document.getElementById("editRadical").value.trim(),
+        structure: document.getElementById("editStructure").value.trim(),
+        english: document.getElementById("editEnglish").value.trim(),
+        parts: document.getElementById("editParts").value.trim(),
+        family: document.getElementById("editFamily").value.trim(),
+        meaning: document.getElementById("editMeaning").value.trim(),
+        words: document.getElementById("editWords").value.trim(),
+        mnemonic: document.getElementById("editMnemonic").value.trim()
+      };
+      saveCustomDb();
+      closeEditModal();
+      refreshPreviewCanvas();
+      updateTeacherRefPanel(currentChar, currentStrokes);
+      showToast(`已儲存「${currentChar}」的自訂教學註記與英文翻譯！`, "💾");
+    }
+
+    // 啟動初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      loadCustomDb();
+      extractHanziList();
+    });
+  </script>
+</body>
+</html>

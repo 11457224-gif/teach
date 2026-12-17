@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>華語課文情境微影片與多畫風提示詞工作台（真實 AI 畫風版）</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* =====================================================================
+           溫馨明亮教室主題（宋代雅致／暖米白 #FAF8F5・純白卡片・琥珀橘 #D97706・翡翠綠 #059669）
+           嚴格不使用黑色或深色背景，並確保投影高對比清晰易讀
+           ===================================================================== */
+        body {
+            font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+            background-color: #FAF8F5;
+            color: #1C1917;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F3EFE9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6CEC2;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D97706;
+        }
+        .style-card-active {
+            background-color: #FFFBEB !important;
+            border-color: #D97706 !important;
+            box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.25);
+        }
+        .spinner {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #FDE68A;
+            border-top-color: #D97706;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        .spinner-emerald {
+            border-color: #A7F3D0;
+            border-top-color: #059669;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Ken Burns 平滑鏡頭縮放運鏡（絕不加任何 CSS 畫風濾鏡） */
+        .ken-burns-active {
+            transition: transform 3.5s ease-out;
+        }
+        .stage-frame-bg {
+            background: linear-gradient(135deg, #F5F2EC 0%, #EDE7DD 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- 頂部教師工作台標題列 -->
+    <header class="bg-white border-b border-[#E6DFD5] sticky top-0 z-30">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D97706] to-[#B45309] text-white flex items-center justify-center text-xl shadow-sm flex-shrink-0">
+                    🎬
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-[#1C1917] leading-tight">
+                        華語課文情境微影片與多畫風提示詞工作台
+                        <span class="inline-block ml-1.5 px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] align-middle">真實 AI 畫風生成・不限教材</span>
+                    </h1>
+                    <p class="text-xs text-[#6B655D] mt-0.5">
+                        直接呼叫 <strong class="text-[#B45309]">Gemini 3.1 Flash Image</strong> 生成真實對應畫風（攝影／3D／水彩）→ 支援單幕重拍與匯出 <strong class="text-[#059669]">.webm</strong> / <strong class="text-[#059669]">.html</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="text-xs font-semibold text-[#78716C] bg-[#FAF8F5] border border-[#E6DFD5] px-3 py-1.5 rounded-full">
+                ☀️ 無濾鏡・無假色塊・真實媒材生成
+            </div>
+        </div>
+    </header>
+
+    <!-- 雙欄主工作區 -->
+    <main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 左側控制面板 -->
+        <aside class="lg:col-span-4 bg-white border border-[#E6DFD5] rounded-2xl p-5 shadow-sm space-y-5">
+
+            <!-- 1. 教材與程度（選填） -->
+            <div class="space-y-3 pb-4 border-b border-[#F0ECE5]">
+                <div class="text-xs font-extrabold text-[#B45309]">1. 教材與學生程度（選填）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="unitInput" class="block text-xs font-bold text-[#1C1917] mb-1">教材／單元名稱</label>
+                        <input id="unitInput" type="text" value="生活購物與消費・百貨打折"
+                            placeholder="例：當代中文 L4"
+                            class="w-full text-xs bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl px-3 py-2 focus:outline-none focus:border-[#D97706] focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="levelInput" class="block text-xs font-bold text-[#1C1917] mb-1">學生程度</label>
+                        <input id="levelInput" list="levelOptions" type="text" value="B1"
+                            placeholder="選擇或輸入程度"
+                            class="w-full text-xs bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl px-3 py-2 focus:outline-none focus:border-[#D97706] focus:bg-white">
+                        <datalist id="levelOptions">
+                            <option value="A0–A1"></option>
+                            <option value="A1–A2"></option>
+                            <option value="B1"></option>
+                            <option value="B2"></option>
+                        </datalist>
+                    </div>
+                </div>
+                <div>
+                    <label for="rangeInput" class="block text-xs font-bold text-[#1C1917] mb-1">課次／範圍備註</label>
+                    <input id="rangeInput" type="text" value="課文核心情境對話（3 幕）"
+                        placeholder="例：生詞「打折、試穿」與語法練習"
+                        class="w-full text-xs bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl px-3 py-2 focus:outline-none focus:border-[#D97706] focus:bg-white">
+                </div>
+            </div>
+
+            <!-- 2. 課文或生詞輸入與 3 個快速範例 -->
+            <div class="space-y-2.5 pb-4 border-b border-[#F0ECE5]">
+                <label for="lessonTextarea" class="block text-xs font-extrabold text-[#B45309]">2. 輸入課文、生詞或語法例句 *</label>
+                <textarea id="lessonTextarea" rows="5"
+                    class="w-full text-sm bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl p-3 leading-relaxed focus:outline-none focus:border-[#D97706] focus:bg-white"
+                    placeholder="請貼上課文內容，每句一行或以句號分隔...">大衛在台北百貨公司看到一件喜歡的冬季外套，原價要三千塊。
+店員笑著告訴他，今天剛好週年慶打八折，可以試穿看看。
+這件外套穿起來很暖和，打折以後便宜了六百塊，大衛開心地買下來了。</textarea>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span class="text-[11px] font-semibold text-[#78716C]">快速範例：</span>
+                    <button type="button" data-preset="discount" class="preset-btn px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#F4EFE7] text-[#44403C] border border-[#E2D9CC] hover:bg-[#FEF3C7] hover:border-[#D97706] hover:text-[#B45309] transition cursor-pointer">
+                        🧥 打折
+                    </button>
+                    <button type="button" data-preset="humid" class="preset-btn px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#F4EFE7] text-[#44403C] border border-[#E2D9CC] hover:bg-[#FEF3C7] hover:border-[#D97706] hover:text-[#B45309] transition cursor-pointer">
+                        🌧️ 潮濕
+                    </button>
+                    <button type="button" data-preset="stayup" class="preset-btn px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#F4EFE7] text-[#44403C] border border-[#E2D9CC] hover:bg-[#FEF3C7] hover:border-[#D97706] hover:text-[#B45309] transition cursor-pointer">
+                        🌙 熬夜
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. 彈性幕數設定 -->
+            <div class="pb-4 border-b border-[#F0ECE5]">
+                <label for="sceneCountSelect" class="block text-xs font-extrabold text-[#B45309] mb-2">3. 影片幕數設定（2–5 幕）</label>
+                <select id="sceneCountSelect"
+                    class="w-full text-sm font-semibold bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl px-3 py-2 focus:outline-none focus:border-[#D97706] focus:bg-white">
+                    <option value="2">2 幕（共 7.0 秒）</option>
+                    <option value="3" selected>3 幕（共 10.5 秒・預設）</option>
+                    <option value="4">4 幕（共 14.0 秒）</option>
+                    <option value="5">5 幕（共 17.5 秒）</option>
+                </select>
+            </div>
+
+            <!-- 4. 精簡 4 種真實畫風選擇器 -->
+            <div class="space-y-2 pb-4 border-b border-[#F0ECE5]">
+                <div class="text-xs font-extrabold text-[#B45309]">4. 選擇 AI 生成畫風（精選 4 種）</div>
+                <div id="styleList" class="space-y-2">
+                    <!-- 由 JavaScript 動態渲染 -->
+                </div>
+                <div id="customStyleBox" class="hidden pt-1 space-y-2">
+                    <div class="rounded-xl bg-[#FFFBEB] border border-[#FCD34D] p-2.5 text-[11px] leading-relaxed text-[#92400E] font-semibold">
+                        ⚠️ 提示：選擇「自訂風格」時，按下生成按鈕<strong>不會</strong>生成影片，只會即時同步更新右側中英雙語 Prompt 供您複製使用。
+                    </div>
+                    <input id="customStyleInput" type="text"
+                        value="日系清新粉彩插畫、手繪紙張紋理、柔和暖光"
+                        placeholder="輸入自訂畫風（例：黏土定格動畫、復古台灣海報風...）"
+                        class="w-full text-xs bg-white border border-[#F59E0B] rounded-xl px-3 py-2 focus:outline-none focus:border-[#D97706]">
+                </div>
+            </div>
+
+            <!-- 5. 字幕與語音獨立設定 -->
+            <div class="space-y-2 pb-4 border-b border-[#F0ECE5]">
+                <div class="text-xs font-extrabold text-[#B45309]">5. 字幕與語音設定</div>
+                <label class="flex items-center justify-between gap-2 text-xs font-semibold text-[#1C1917] cursor-pointer bg-[#FAF8F5] border border-[#E6DFD5] rounded-xl px-3 py-2.5">
+                    <span>播放器顯示字幕</span>
+                    <input id="togglePlayerSub" type="checkbox" checked class="w-4 h-4 accent-[#D97706] cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between gap-2 text-xs font-semibold text-[#1C1917] cursor-pointer bg-[#FAF8F5] border border-[#E6DFD5] rounded-xl px-3 py-2.5">
+                    <span>語音朗讀 (zh-TW)</span>
+                    <input id="toggleVoice" type="checkbox" checked class="w-4 h-4 accent-[#D97706] cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between gap-2 text-xs font-semibold text-[#1C1917] cursor-pointer bg-[#FAF8F5] border border-[#E6DFD5] rounded-xl px-3 py-2.5">
+                    <span>Prompt 內包含字幕指令</span>
+                    <input id="togglePromptSub" type="checkbox" class="w-4 h-4 accent-[#D97706] cursor-pointer">
+                </label>
+            </div>
+
+            <!-- 6. 主要生成與雙格式匯出按鈕 -->
+            <div class="space-y-2.5">
+                <button id="btnGenerateAll" type="button"
+                    class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white text-sm font-extrabold shadow-md transition active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                    ✨ 生成對應畫風微影片
+                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button id="btnExportWebm" type="button"
+                        class="w-full py-2.5 px-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold shadow-sm transition active:scale-[0.99] cursor-pointer">
+                        🎬 匯出影片檔 (.webm)
+                    </button>
+                    <button id="btnExportHtml" type="button"
+                        class="w-full py-2.5 px-3 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#047857] border border-[#6EE7B7] text-xs font-extrabold transition active:scale-[0.99] cursor-pointer">
+                        📦 匯出離線微電影 (.html)
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右側主工作區 -->
+        <section class="lg:col-span-8 space-y-5 min-w-0">
+
+            <!-- A. 16:9 教室投影預覽播放器 -->
+            <div class="bg-white border border-[#E6DFD5] rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span id="stageUnitBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#F4EFE7] text-[#57534E] border border-[#E2D9CC] truncate">生活購物與消費・百貨打折</span>
+                        <span id="stageLevelBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">B1</span>
+                    </div>
+                    <span id="stageStyleBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]">📷 真實生活攝影</span>
+                </div>
+
+                <!-- 16:9 舞台框（純暖米白底色，無任何黑色或 CSS 濾鏡） -->
+                <div id="stageContainer" class="relative w-full aspect-video rounded-2xl border-2 border-[#E6DFD5] overflow-hidden stage-frame-bg">
+                    <!-- 實際 AI 生成影像（無濾鏡） -->
+                    <img id="stageImg" src="" alt="AI 生成微影片分鏡畫面" class="hidden w-full h-full object-cover block ken-burns-active" style="transform: scale(1) translate(0px, 0px);">
+
+                    <!-- 尚未生成或單幕失敗時的明亮引導占位畫面（非假幾何色塊） -->
+                    <div id="stageEmptyState" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-3">
+                        <div class="w-16 h-16 rounded-2xl bg-white border border-[#E6DFD5] shadow-sm flex items-center justify-center text-3xl">🎨</div>
+                        <div class="space-y-1 max-w-md">
+                            <h3 id="stageEmptyTitle" class="text-sm sm:text-base font-extrabold text-[#1C1917]">尚未生成第 1 幕 AI 畫面</h3>
+                            <p id="stageEmptyDesc" class="text-xs text-[#6B655D] leading-relaxed">
+                                請確認左側選擇的畫風，點擊「<strong>✨ 生成對應畫風微影片</strong>」，系統將直接呼叫 Gemini 3.1 Flash Image 為每一幕繪製真實 16:9 畫面。
+                            </p>
+                        </div>
+                        <button id="stageRetryBtn" type="button" class="hidden px-4 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                            ↻ 重新生成此幕
+                        </button>
+                    </div>
+
+                    <!-- 左上幕數標籤 -->
+                    <div id="stageSceneBadge" class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-white/95 border border-[#E6DFD5] text-[#1C1917] text-xs font-extrabold shadow-sm">
+                        第 1 幕／共 3 幕
+                    </div>
+
+                    <!-- 右上真實來源標籤 -->
+                    <div id="stageModeBadge" class="absolute top-3 right-3 z-10 px-3 py-1 rounded-full bg-white/95 border border-[#E6DFD5] text-[#78716C] text-[11px] font-bold shadow-sm">
+                        等待生成
+                    </div>
+
+                    <!-- AI 生成進度遮罩（柔和暖白） -->
+                    <div id="generateOverlay" class="hidden absolute inset-0 bg-white/92 flex-col items-center justify-center gap-3 z-20 px-6 text-center">
+                        <div class="spinner"></div>
+                        <div id="generateStatusText" class="text-sm font-extrabold text-[#B45309]">正在呼叫 Gemini AI 生成畫面...</div>
+                        <p class="text-[11px] text-[#78716C]">正在依據您選擇的畫風媒材直接算圖（16:9），請稍候片刻</p>
+                    </div>
+
+                    <!-- 錄製匯出 .webm 進度遮罩（柔和暖白） -->
+                    <div id="exportOverlay" class="hidden absolute inset-0 bg-white/92 flex-col items-center justify-center gap-3 z-20 px-6 text-center">
+                        <div class="spinner spinner-emerald"></div>
+                        <div id="exportStatusText" class="text-sm font-extrabold text-[#047857]">正在錄製影片檔 (.webm)...</div>
+                        <div class="w-full max-w-xs h-2.5 bg-[#E6DFD5] rounded-full overflow-hidden">
+                            <div id="exportProgressBar" class="h-full bg-[#059669] w-0 transition-all duration-100"></div>
+                        </div>
+                        <p class="text-[11px] text-[#78716C]">錄製完成後將自動下載影片檔，請勿關閉視窗</p>
+                    </div>
+
+                    <!-- 底部可切換中文字幕 -->
+                    <div id="stageSubtitleWrap" class="absolute bottom-4 left-4 right-4 z-10 text-center pointer-events-none">
+                        <span id="stageSubtitleText" class="inline-block bg-white/95 text-[#1C1917] border border-[#E6DFD5] px-4 py-2 rounded-xl text-sm sm:text-base font-bold shadow-md max-w-[92%]"></span>
+                    </div>
+                </div>
+
+                <!-- 時間軸與播放控制列 -->
+                <div class="mt-3 space-y-2.5">
+                    <div id="progressBarWrap" class="w-full h-2.5 bg-[#EFEAE2] rounded-full overflow-hidden cursor-pointer">
+                        <div id="progressBarFill" class="h-full bg-gradient-to-r from-[#D97706] to-[#F59E0B] w-0 transition-all duration-100"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button id="btnPlayPause" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold transition cursor-pointer">
+                                ▶ 播放
+                            </button>
+                            <button id="btnRestart" type="button" class="px-3 py-1.5 rounded-xl bg-[#F4EFE7] hover:bg-[#EAE2D6] text-[#1C1917] border border-[#DDD5C9] text-xs font-bold transition cursor-pointer">
+                                ↺ 重播
+                            </button>
+                            <button id="btnSubQuickToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#F4EFE7] hover:bg-[#EAE2D6] text-[#1C1917] border border-[#DDD5C9] text-xs font-bold transition cursor-pointer">
+                                👁️ 字幕：開
+                            </button>
+                            <button id="btnVoiceQuickToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#F4EFE7] hover:bg-[#EAE2D6] text-[#1C1917] border border-[#DDD5C9] text-xs font-bold transition cursor-pointer">
+                                🔊 語音：開
+                            </button>
+                        </div>
+                        <div id="timeDisplay" class="text-xs font-mono font-bold text-[#78716C]">00:00 / 00:10.5</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. 可編輯分鏡卡片（2–5 幕） -->
+            <div class="bg-white border border-[#E6DFD5] rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 id="storyboardTitle" class="text-sm font-extrabold text-[#1C1917]">🎞️ 可編輯分鏡卡片（共 3 幕）</h2>
+                    <span class="text-[11px] text-[#78716C]">每幕支援獨立「↻ 重拍此幕」、「📤 換圖」、「🔊 試聽」與即時編輯台詞</span>
+                </div>
+                <div id="storyboardGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <!-- 由 JavaScript 動態渲染 -->
+                </div>
+            </div>
+
+            <!-- C. 永遠展開・可編輯中英雙語 Prompt 區 -->
+            <div class="bg-white border border-[#E6DFD5] rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="mb-3">
+                    <h2 class="text-sm font-extrabold text-[#1C1917]">📋 可編輯中英雙語提示詞（Prompt）</h2>
+                    <p class="text-[11px] text-[#78716C] mt-0.5">切換畫風（含自訂風格）、開關字幕或修改分鏡台詞時，會即時同步更新雙語 Prompt，方便複製到外部影音工具</p>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <!-- 英文 Prompt -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="promptEnBox" class="text-xs font-extrabold text-[#B45309]">🇺🇸 英文提示詞（English Prompt，可直接修改）</label>
+                            <button id="btnCopyEn" type="button" class="px-3 py-1 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold transition cursor-pointer">
+                                📋 複製英文
+                            </button>
+                        </div>
+                        <textarea id="promptEnBox" rows="12" spellcheck="false"
+                            class="w-full text-xs font-mono bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl p-3 leading-relaxed focus:outline-none focus:border-[#D97706] focus:bg-white"></textarea>
+                    </div>
+
+                    <!-- 中文 Prompt -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="promptZhBox" class="text-xs font-extrabold text-[#92400E]">🇹🇼 中文提示詞（可直接修改）</label>
+                            <button id="btnCopyZh" type="button" class="px-3 py-1 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-white text-xs font-bold transition cursor-pointer">
+                                📋 複製中文
+                            </button>
+                        </div>
+                        <textarea id="promptZhBox" rows="12" spellcheck="false"
+                            class="w-full text-xs font-mono bg-[#FAF8F5] border border-[#D8D1C7] rounded-xl p-3 leading-relaxed focus:outline-none focus:border-[#D97706] focus:bg-white"></textarea>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 隱藏的 Canvas 僅用於匯出 .webm 影片 -->
+    <canvas id="exportCanvas" width="1280" height="720" class="hidden"></canvas>
+
+    <!-- 輕量暖白提示 Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-white border-2 border-[#D97706] text-[#1C1917] text-xs font-bold shadow-lg opacity-0 translate-y-2 pointer-events-none transition-all duration-200 max-w-sm"></div>
+
+<script>
+(function() {
+    // =========================================================================
+    // 1. Gemini 影像生成 API 設定（留空由 Canvas 環境自動注入）
+    // =========================================================================
+    const apiKey = "";
+    const GEMINI_IMAGE_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent";
+
+    // =========================================================================
+    // 2. 精選 4 種畫風（前 3 種真實呼叫 Gemini AI 生成對應媒材；第 4 種僅同步 Prompt）
+    // =========================================================================
+    var STYLES = [
+        {
+            id: "live_photo",
+            icon: "📷",
+            name: "真實生活攝影",
+            shortDesc: "35mm 單眼實拍・真實台灣演員・自然日光與生活場景",
+            isCustom: false,
+            mediumEn: "Candid live-action DSLR documentary photograph shot on a 35mm lens (f/2.8), real Taiwanese human actors, authentic skin texture, natural fabric wrinkles, unposed genuine expressions, real-world everyday Taipei environment.",
+            lightingEn: "Natural diffused daylight, true-to-life filmic color balance, gentle shallow depth of field.",
+            brushworkEn: "Crisp photographic lens optics, subtle natural film grain, realistic reflections and shadows.",
+            negativeEn: "cartoon, 3D, anime, painting, illustration, CGI render, plastic skin, comic line art, watermark, blurry.",
+            mediumZh: "真實生活紀實攝影，使用 35mm 單眼相機拍攝，由真實台灣演員出演，具備自然膚質、衣物皺摺與生活實景。",
+            lightingZh: "自然漫射日光、真實色彩還原、柔和淺景深。",
+            brushworkZh: "寫實光學鏡頭銳利度與細膩光影質感。",
+            negativeZh: "嚴禁卡通、3D、動漫、繪畫、插畫感、塑膠皮膚、浮水印。"
+        },
+        {
+            id: "cgi_3d",
+            icon: "🧊",
+            name: "3D 動畫電影",
+            shortDesc: "Pixar／迪士尼風格立體角色・次表面散射・體積光電影感",
+            isCustom: false,
+            mediumEn: "High-end stylized 3D CGI animated movie still in the style of Pixar and Disney Animation, charming expressive stylized rounded 3D characters, sculpted hair strands, soft subsurface skin scattering, finely modeled tactile props and cozy Taiwanese setting.",
+            lightingEn: "Soft global illumination, warm volumetric lighting rays, delicate rim light, cinematic depth bokeh.",
+            brushworkEn: "Clean physically-based 3D rendering, smooth appealing proportions, rich material shaders.",
+            negativeEn: "live-action photo, realistic human photograph, 2D flat sketch, ink line drawing, watercolor paper, uncanny valley, watermark.",
+            mediumZh: "皮克斯／迪士尼風格 3D CGI 動畫電影劇照，圓潤生動的立體角色、柔軟次表面散射膚質與精緻建模道具。",
+            lightingZh: "柔和全域光照、溫暖體積光、電影級輪廓光與散景。",
+            brushworkZh: "細緻 PBR 材質渲染、滑順立體造型與溫暖色調。",
+            negativeZh: "嚴禁真人實拍照片、2D 平面草圖、手繪線條、水彩紙紋、浮水印。"
+        },
+        {
+            id: "watercolor",
+            icon: "🖌️",
+            name: "日系繪本水彩",
+            shortDesc: "冷壓水彩紙紋理・柔和手繪墨線・透明疊色與療癒故事感",
+            isCustom: false,
+            mediumEn: "Soft Japanese hand-painted watercolor storybook illustration on textured cold-press cotton paper, delicate sepia ink outlines, translucent layered watercolor washes, subtle organic pigment blooms, warm heartwarming Taiwanese daily life.",
+            lightingEn: "Gentle sunlit warmth expressed through luminous unpainted paper highlights and soft pale tinted shadows.",
+            brushworkEn: "Visible cotton paper tooth, delicate hand-inked contours, fluid wet-on-wet watercolor brushwork.",
+            negativeEn: "photo, realistic skin, 3D render, CGI, glossy digital vector art, neon cyberpunk, dark heavy contrast, watermark.",
+            mediumZh: "日系手繪水彩繪本插畫，呈現冷壓水彩紙紋理、柔和茶色墨線與透明疊色暈染，充滿療癒故事感。",
+            lightingZh: "以紙張留白表現柔和陽光，陰影輕盈透明。",
+            brushworkZh: "明顯水彩紙紋、細緻手繪線條與自然暈染筆觸。",
+            negativeZh: "嚴禁照片、寫實皮膚、3D 渲染、生硬向量圖、深黑重對比、浮水印。"
+        },
+        {
+            id: "custom",
+            icon: "✍️",
+            name: "自訂風格（僅同步 Prompt，不生成影片）",
+            shortDesc: "自由輸入畫風文字，僅同步更新右側雙語 Prompt",
+            isCustom: true,
+            mediumEn: "",
+            lightingEn: "Cohesive lighting matching the teacher's custom style description.",
+            brushworkEn: "Consistent brushwork, line quality, and medium matching the specified custom style.",
+            negativeEn: "low quality, blurry, watermark, deformed anatomy, inconsistent character design.",
+            mediumZh: "",
+            lightingZh: "符合老師指定自訂畫風的和諧光影。",
+            brushworkZh: "維持與自訂風格一致的筆觸、線條與媒材質感。",
+            negativeZh: "避免低畫質、模糊、浮水印、角色前後不一致。"
+        }
+    ];
+
+    // =========================================================================
+    // 3. 3 個台灣生活快速範例（打折、潮濕、熬夜）
+    // =========================================================================
+    var PRESETS = {
+        discount: {
+            unit: "生活購物與消費・百貨打折",
+            level: "B1",
+            range: "課文核心情境對話（3 幕）",
+            text: "大衛在台北百貨公司看到一件喜歡的冬季外套，原價要三千塊。\n店員笑著告訴他，今天剛好週年慶打八折，可以試穿看看。\n這件外套穿起來很暖和，打折以後便宜了六百塊，大衛開心地買下來了。"
+        },
+        humid: {
+            unit: "天氣與環境・台北的雨季",
+            level: "A1–A2",
+            range: "生詞「潮濕、乾不了、除濕機」",
+            text: "台北的冬天常常下雨，空氣非常潮濕。\n陽台上的衣服掛了三天，還是濕濕的，一直乾不了。\n小美打開除濕機以後，房間終於變得乾爽又舒服。"
+        },
+        stayup: {
+            unit: "健康與作息・不要熬夜",
+            level: "B1",
+            range: "生詞「熬夜、打哈欠、精神」",
+            text: "為了準備明天的報告，小華昨天晚上熬夜到凌晨兩點才睡覺。\n今天早上上課的時候，他一直打哈欠，覺得非常沒有精神。\n下課以後，小華決定今天晚上一定要早點睡，以後不要再熬夜了。"
+        }
+    };
+
+    // =========================================================================
+    // 4. 應用程式狀態
+    // =========================================================================
+    var SCENE_SEC = 3.5;
+    var state = {
+        styleId: "live_photo",
+        sceneCount: 3,
+        currentIndex: 0,
+        isPlaying: false,
+        isGenerating: false,
+        isExporting: false,
+        elapsed: 0,
+        timerId: null,
+        scenes: [] // { zh, en, img: string|null, status: 'idle'|'loading'|'ok'|'error', errorMsg: '', styleName: '', source: 'none'|'ai'|'upload' }
+    };
+
+    function $(id) {
+        return document.getElementById(id);
+    }
+
+    function showToast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.remove("opacity-0", "translate-y-2");
+        el.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(function() {
+            el.classList.add("opacity-0", "translate-y-2");
+            el.classList.remove("opacity-100", "translate-y-0");
+        }, 3600);
+    }
+
+    function getSelectedStyle() {
+        var base = STYLES.find(function(s) { return s.id === state.styleId; }) || STYLES[0];
+        if (base.isCustom) {
+            var val = ($("customStyleInput").value || "").trim() || "Custom visual style";
+            return Object.assign({}, base, {
+                mediumEn: "Visual style strictly defined as: " + val + ". Maintain consistent character design and art medium across every scene.",
+                mediumZh: "老師自訂畫風：" + val + "。各幕請維持一致的角色造型與媒材質感。"
+            });
+        }
+        return base;
+    }
+
+    // =========================================================================
+    // 5. 課文切分與英文動作描述產生
+    // =========================================================================
+    function makeEnglishAction(zhText, idx) {
+        var t = zhText.replace(/。/g, "").trim();
+        if (/外套|原價|百貨/.test(t)) return "A friendly student inspecting a winter coat price tag in a bright Taipei department store";
+        if (/試穿|店員|八折|暖和/.test(t)) return "A smiling Taiwanese salesclerk gesturing warmly to a student trying on a cozy winter coat";
+        if (/便宜|買下來|開心/.test(t)) return "The happy student smiling at the bright checkout counter carrying a shopping bag";
+        if (/下雨|潮濕|冬天/.test(t)) return "Rainy misty afternoon view outside a cozy Taipei apartment window with wet streets";
+        if (/陽台|衣服|乾不了|濕/.test(t)) return "A young adult on a Taiwanese balcony gently touching damp laundry hanging on a rack";
+        if (/除濕機|乾爽|舒服/.test(t)) return "A bright tidy Taipei living room with a modern white dehumidifier running smoothly";
+        if (/熬夜|凌晨|報告/.test(t)) return "A university student working late on a laptop at a wooden desk lit by a warm desk lamp";
+        if (/打哈欠|沒有精神|上課/.test(t)) return "The sleepy student yawning quietly during a bright morning university classroom lecture";
+        if (/早點睡|決定/.test(t)) return "The student setting an alarm clock early and smiling calmly before going to bed";
+        return "Scene " + (idx + 1) + " illustrating everyday Taiwanese life: " + t;
+    }
+
+    function splitLessonIntoScenes(rawText, count) {
+        var cleaned = (rawText || "").replace(/\r/g, "").trim();
+        if (!cleaned) cleaned = PRESETS.discount.text;
+
+        var sentences = cleaned
+            .split(/[\n。！？!?]+/)
+            .map(function(s) { return s.trim(); })
+            .filter(Boolean);
+
+        if (sentences.length < count) {
+            var expanded = [];
+            sentences.forEach(function(s) {
+                s.split(/[，,；;]+/).forEach(function(part) {
+                    if (part.trim()) expanded.push(part.trim());
+                });
+            });
+            sentences = expanded;
+        }
+
+        var list = [];
+        for (var i = 0; i < count; i++) {
+            var start = Math.floor(i * sentences.length / count);
+            var end = Math.floor((i + 1) * sentences.length / count);
+            var zh = sentences.slice(start, Math.max(start + 1, end)).join("，");
+            if (!zh) zh = sentences[i % sentences.length] || cleaned;
+            list.push({
+                zh: zh,
+                en: makeEnglishAction(zh, i),
+                img: null,
+                status: "idle",
+                errorMsg: "",
+                styleName: "",
+                source: "none"
+            });
+        }
+        return list;
+    }
+
+    // =========================================================================
+    // 6. Gemini 3.1 Flash Image API 呼叫（含 20 秒逾時與重試退避）
+    // =========================================================================
+    function buildScenePrompt(scene, styleObj) {
+        var includeSub = $("togglePromptSub").checked;
+        var parts = [
+            styleObj.mediumEn,
+            styleObj.lightingEn,
+            styleObj.brushworkEn,
+            "Scene Action: " + scene.en + ".",
+            includeSub
+                ? 'Include clean, legible Traditional Chinese subtitle at the bottom center: "' + scene.zh + '".'
+                : "Clean text-free frame: NO subtitles, NO captions, NO speech bubbles, NO watermarks.",
+            "Avoid: " + styleObj.negativeEn
+        ];
+        return parts.join(" ");
+    }
+
+    async function fetchImageWithTimeout(promptText, timeoutMs) {
+        var controller = new AbortController();
+        var timer = setTimeout(function() { controller.abort(); }, timeoutMs);
+        try {
+            var url = apiKey ? (GEMINI_IMAGE_ENDPOINT + "?key=" + encodeURIComponent(apiKey)) : GEMINI_IMAGE_ENDPOINT;
+            var res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: controller.signal,
+                body: JSON.stringify({
+                    contents: [{
+                        role: "user",
+                        parts: [{ text: promptText }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["IMAGE"],
+                        imageConfig: { aspectRatio: "16:9" }
+                    }
+                })
+            });
+            if (!res.ok) {
+                throw new Error("HTTP " + res.status);
+            }
+            var result = await res.json();
+            var candParts = (result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts) || [];
+            var imgPart = candParts.find(function(p) { return p.inlineData && p.inlineData.data; });
+            if (!imgPart) {
+                throw new Error("API 未回傳圖片資料");
+            }
+            var mime = imgPart.inlineData.mimeType || "image/png";
+            return "data:" + mime + ";base64," + imgPart.inlineData.data;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function generateImageWithRetry(promptText) {
+        var delays = [0, 1200, 2500];
+        var lastErr = null;
+        for (var attempt = 0; attempt < delays.length; attempt++) {
+            if (delays[attempt] > 0) {
+                await new Promise(function(r) { setTimeout(r, delays[attempt]); });
+            }
+            try {
+                return await fetchImageWithTimeout(promptText, 20000);
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+        throw lastErr || new Error("生成逾時或失敗");
+    }
+
+    async function generateSingleScene(idx) {
+        var st = getSelectedStyle();
+        if (st.isCustom) {
+            showToast("⚠️ 自訂風格僅同步右側 Prompt，無法生成影片畫面。請先切換為前 3 種內建畫風。");
+            return false;
+        }
+        var sc = state.scenes[idx];
+        if (!sc) return false;
+
+        sc.status = "loading";
+        sc.errorMsg = "";
+        renderStoryboard();
+        updateStage(false);
+
+        var prompt = buildScenePrompt(sc, st);
+        try {
+            var dataUrl = await generateImageWithRetry(prompt);
+            sc.img = dataUrl;
+            sc.status = "ok";
+            sc.styleName = st.name;
+            sc.source = "ai";
+            renderStoryboard();
+            updateStage(idx === state.currentIndex);
+            return true;
+        } catch (err) {
+            sc.status = "error";
+            sc.errorMsg = err && err.name === "AbortError" ? "連線逾時（20 秒）" : "生成失敗（請點重拍此幕）";
+            renderStoryboard();
+            updateStage(false);
+            return false;
+        }
+    }
+
+    async function generateAllScenes() {
+        if (state.isGenerating) return;
+        var st = getSelectedStyle();
+        if (st.isCustom) {
+            updatePrompts();
+            showToast("⚠️ 自訂風格不會生成影片，已為您同步更新右側中英雙語 Prompt！");
+            return;
+        }
+
+        stopPlayback();
+        state.isGenerating = true;
+        $("btnGenerateAll").disabled = true;
+        $("generateOverlay").classList.remove("hidden");
+        $("generateOverlay").classList.add("flex");
+
+        var okCount = 0;
+        for (var i = 0; i < state.scenes.length; i++) {
+            $("generateStatusText").textContent = "正在生成第 " + (i + 1) + " / " + state.scenes.length + " 幕（目前畫風：" + st.name + "）...";
+            var ok = await generateSingleScene(i);
+            if (ok) okCount++;
+        }
+
+        $("generateOverlay").classList.add("hidden");
+        $("generateOverlay").classList.remove("flex");
+        $("btnGenerateAll").disabled = false;
+        state.isGenerating = false;
+
+        if (okCount === state.scenes.length) {
+            state.currentIndex = 0;
+            state.elapsed = 0;
+            renderStoryboard();
+            startPlayback();
+            showToast("✅ 全部 " + okCount + " 幕「" + st.name + "」AI 畫面已生成完畢！");
+        } else if (okCount > 0) {
+            showToast("⚠️ 已完成 " + okCount + " / " + state.scenes.length + " 幕，失敗的分鏡請點擊卡片上的「↻ 重拍此幕」。");
+        } else {
+            showToast("⚠️ 無法連線至 Gemini 影像生成 API，請確認環境金鑰或點擊單幕「↻ 重拍此幕」重試。");
+        }
+    }
+
+    // =========================================================================
+    // 7. UI 渲染：風格按鈕、分鏡卡片、預覽舞台、雙語 Prompts
+    // =========================================================================
+    function renderStyles() {
+        var wrap = $("styleList");
+        wrap.innerHTML = "";
+        STYLES.forEach(function(st) {
+            var active = st.id === state.styleId;
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "w-full text-left p-2.5 rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] hover:border-[#D97706] transition cursor-pointer " + (active ? "style-card-active" : "");
+
+            var badgeHtml = st.isCustom
+                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">僅同步 Prompt</span>'
+                : (active ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D97706] text-white">已選取</span>' : '');
+
+            btn.innerHTML =
+                '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="text-xs font-extrabold text-[#1C1917]">' + st.icon + ' ' + st.name + '</span>' +
+                    badgeHtml +
+                '</div>' +
+                '<div class="text-[11px] text-[#78716C] mt-0.5 leading-snug">' + st.shortDesc + '</div>';
+
+            btn.addEventListener("click", function() {
+                state.styleId = st.id;
+                $("customStyleBox").classList.toggle("hidden", !st.isCustom);
+                $("btnGenerateAll").textContent = st.isCustom
+                    ? "✍️ 自訂風格僅同步 Prompt（不生成影片）"
+                    : "✨ 生成對應畫風微影片";
+                renderStyles();
+                updateStage(false);
+                updatePrompts();
+                if (st.isCustom) {
+                    showToast("⚠️ 自訂風格不會生成影片，已同步右側中英雙語 Prompt。");
+                } else {
+                    showToast("🎨 已切換畫風為「" + st.name + "」，點擊「✨ 生成對應畫風微影片」即可重新生成！");
+                }
+            });
+            wrap.appendChild(btn);
+        });
+        var cur = getSelectedStyle();
+        $("customStyleBox").classList.toggle("hidden", !cur.isCustom);
+        $("btnGenerateAll").textContent = cur.isCustom
+            ? "✍️ 自訂風格僅同步 Prompt（不生成影片）"
+            : "✨ 生成對應畫風微影片";
+    }
+
+    function renderStoryboard() {
+        var grid = $("storyboardGrid");
+        grid.innerHTML = "";
+        $("storyboardTitle").textContent = "🎞️ 可編輯分鏡卡片（共 " + state.scenes.length + " 幕）";
+
+        state.scenes.forEach(function(sc, idx) {
+            var card = document.createElement("div");
+            card.className = "rounded-xl p-3 border transition cursor-pointer flex flex-col gap-2 " +
+                (idx === state.currentIndex ? "bg-[#FFFBEB] border-2 border-[#D97706]" : "bg-[#FAF8F5] border-[#E6DFD5] hover:border-[#D8D1C7]");
+
+            // 頂部標題與狀態
+            var top = document.createElement("div");
+            top.className = "flex items-center justify-between gap-1";
+            var leftTitle = document.createElement("span");
+            leftTitle.className = "text-xs font-extrabold text-[#B45309]";
+            leftTitle.textContent = "第 " + (idx + 1) + " 幕";
+
+            var statusPill = document.createElement("span");
+            if (sc.status === "loading") {
+                statusPill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]";
+                statusPill.textContent = "生成中…";
+            } else if (sc.status === "ok") {
+                statusPill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669]";
+                statusPill.textContent = sc.source === "upload" ? "自訂圖片" : ("AI・" + sc.styleName);
+            } else if (sc.status === "error") {
+                statusPill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C]";
+                statusPill.textContent = "生成失敗";
+            } else {
+                statusPill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4EFE7] text-[#78716C]";
+                statusPill.textContent = "未生成";
+            }
+            top.appendChild(leftTitle);
+            top.appendChild(statusPill);
+
+            // 16:9 縮圖預覽區（無假幾何色塊）
+            var thumb = document.createElement("div");
+            thumb.className = "relative w-full aspect-video rounded-lg border border-[#E6DFD5] overflow-hidden stage-frame-bg flex items-center justify-center";
+            if (sc.img && sc.status === "ok") {
+                var imgEl = document.createElement("img");
+                imgEl.src = sc.img;
+                imgEl.alt = "第 " + (idx + 1) + " 幕縮圖";
+                imgEl.className = "w-full h-full object-cover block";
+                thumb.appendChild(imgEl);
+            } else if (sc.status === "loading") {
+                thumb.innerHTML = '<div class="flex flex-col items-center gap-1.5"><div class="spinner"></div><span class="text-[10px] font-bold text-[#B45309]">AI 算圖中…</span></div>';
+            } else if (sc.status === "error") {
+                thumb.innerHTML = '<div class="text-center px-2"><div class="text-lg">⚠️</div><div class="text-[10px] font-bold text-[#B91C1C]">' + (sc.errorMsg || "生成失敗") + '</div></div>';
+            } else {
+                thumb.innerHTML = '<div class="text-center px-2"><div class="text-lg opacity-60">🖼️</div><div class="text-[10px] text-[#78716C]">尚未生成 AI 畫面</div></div>';
+            }
+
+            // 操作按鈕列：重拍此幕 / 換圖 / 試聽
+            var actionRow = document.createElement("div");
+            actionRow.className = "flex flex-wrap items-center gap-1.5";
+
+            var regenBtn = document.createElement("button");
+            regenBtn.type = "button";
+            regenBtn.className = "px-2 py-1 rounded-lg bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#FCD34D] text-[10px] font-bold text-[#B45309] cursor-pointer";
+            regenBtn.textContent = "↻ 重拍此幕";
+            regenBtn.addEventListener("click", function(e) {
+                e.stopPropagation();
+                generateSingleScene(idx);
+            });
+
+            var uploadLabel = document.createElement("label");
+            uploadLabel.className = "px-2 py-1 rounded-lg bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#6EE7B7] text-[10px] font-bold text-[#047857] cursor-pointer";
+            uploadLabel.textContent = "📤 換圖";
+            uploadLabel.addEventListener("click", function(e) { e.stopPropagation(); });
+
+            var fileInput = document.createElement("input");
+            fileInput.type = "file";
+            fileInput.accept = "image/*";
+            fileInput.className = "hidden";
+            fileInput.addEventListener("change", function(e) {
+                var file = e.target.files && e.target.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    state.scenes[idx].img = ev.target.result;
+                    state.scenes[idx].status = "ok";
+                    state.scenes[idx].source = "upload";
+                    state.scenes[idx].styleName = "自訂上傳";
+                    state.currentIndex = idx;
+                    renderStoryboard();
+                    updateStage(false);
+                    showToast("✅ 已上傳並替換第 " + (idx + 1) + " 幕圖片！");
+                };
+                reader.readAsDataURL(file);
+            });
+            uploadLabel.appendChild(fileInput);
+
+            var speakBtn = document.createElement("button");
+            speakBtn.type = "button";
+            speakBtn.className = "px-2 py-1 rounded-lg bg-white hover:bg-[#F4EFE7] border border-[#DDD5C9] text-[10px] font-bold text-[#1C1917] cursor-pointer";
+            speakBtn.textContent = "🔊 試聽";
+            speakBtn.addEventListener("click", function(e) {
+                e.stopPropagation();
+                speakText(state.scenes[idx].zh);
+            });
+
+            actionRow.appendChild(regenBtn);
+            actionRow.appendChild(uploadLabel);
+            actionRow.appendChild(speakBtn);
+
+            // 可編輯中文旁白與英文畫面動作
+            var zhTa = document.createElement("textarea");
+            zhTa.rows = 2;
+            zhTa.value = sc.zh;
+            zhTa.placeholder = "中文旁白／字幕";
+            zhTa.className = "w-full text-xs bg-white border border-[#D8D1C7] rounded-lg p-2 focus:outline-none focus:border-[#D97706]";
+            zhTa.addEventListener("click", function(e) { e.stopPropagation(); });
+            zhTa.addEventListener("input", function() {
+                state.scenes[idx].zh = zhTa.value;
+                if (idx === state.currentIndex) updateStage(false);
+                updatePrompts();
+            });
+
+            var enTa = document.createElement("textarea");
+            enTa.rows = 2;
+            enTa.value = sc.en;
+            enTa.placeholder = "英文畫面動作描述";
+            enTa.className = "w-full text-[11px] font-mono bg-white border border-[#D8D1C7] rounded-lg p-2 focus:outline-none focus:border-[#D97706]";
+            enTa.addEventListener("click", function(e) { e.stopPropagation(); });
+            enTa.addEventListener("input", function() {
+                state.scenes[idx].en = enTa.value;
+                updatePrompts();
+            });
+
+            card.addEventListener("click", function() {
+                state.currentIndex = idx;
+                state.elapsed = idx * SCENE_SEC;
+                renderStoryboard();
+                updateStage(true);
+            });
+
+            card.appendChild(top);
+            card.appendChild(thumb);
+            card.appendChild(actionRow);
+            card.appendChild(zhTa);
+            card.appendChild(enTa);
+            grid.appendChild(card);
+        });
+    }
+
+    function updateStage(triggerMotion) {
+        if (!state.scenes.length) return;
+        var sc = state.scenes[state.currentIndex];
+        var selSt = getSelectedStyle();
+
+        $("stageUnitBadge").textContent = ($("unitInput").value || "未填寫單元").trim();
+        $("stageLevelBadge").textContent = ($("levelInput").value || "B1").trim();
+        $("stageStyleBadge").textContent = selSt.icon + " " + selSt.name;
+        $("stageSceneBadge").textContent = "第 " + (state.currentIndex + 1) + " 幕／共 " + state.scenes.length + " 幕";
+
+        var img = $("stageImg");
+        var empty = $("stageEmptyState");
+        var retryBtn = $("stageRetryBtn");
+
+        if (sc.img && sc.status === "ok") {
+            img.src = sc.img;
+            img.classList.remove("hidden");
+            empty.classList.add("hidden");
+            $("stageModeBadge").textContent = sc.source === "upload" ? "📤 自訂上傳圖片" : ("✨ AI 生成：" + sc.styleName);
+
+            if (triggerMotion) {
+                img.style.transition = "none";
+                img.style.transform = "scale(1.0) translate(0px, 0px)";
+                void img.offsetWidth;
+                img.style.transition = "transform 3.5s ease-out";
+                img.style.transform = "scale(1.06) translate(-6px, -3px)";
+            }
+        } else {
+            img.classList.add("hidden");
+            empty.classList.remove("hidden");
+            if (sc.status === "error") {
+                $("stageEmptyTitle").textContent = "第 " + (state.currentIndex + 1) + " 幕生成失敗：" + (sc.errorMsg || "請重試");
+                $("stageEmptyDesc").textContent = "系統不會以假色塊替代真實畫風，請點擊下方按鈕單獨重拍此幕，或改用「📤 換圖」上傳圖片。";
+                retryBtn.classList.remove("hidden");
+                $("stageModeBadge").textContent = "⚠️ 生成失敗";
+            } else {
+                $("stageEmptyTitle").textContent = "尚未生成第 " + (state.currentIndex + 1) + " 幕 AI 畫面";
+                $("stageEmptyDesc").textContent = selSt.isCustom
+                    ? "您目前選擇「自訂風格」，系統僅同步右側雙語 Prompt，不會生成影片。"
+                    : "請點擊左側「✨ 生成對應畫風微影片」，將以「" + selSt.name + "」真實媒材生成 16:9 畫面。";
+                retryBtn.classList.toggle("hidden", selSt.isCustom);
+                retryBtn.textContent = "✨ 立即生成此幕";
+                $("stageModeBadge").textContent = "等待生成";
+            }
+        }
+
+        var showSub = $("togglePlayerSub").checked;
+        $("stageSubtitleWrap").classList.toggle("hidden", !showSub);
+        $("stageSubtitleText").textContent = sc.zh;
+        $("btnSubQuickToggle").textContent = showSub ? "👁️ 字幕：開" : "🙈 字幕：關";
+        $("btnVoiceQuickToggle").textContent = $("toggleVoice").checked ? "🔊 語音：開" : "🔇 語音：關";
+
+        updateProgressBar();
+    }
+
+    function updateProgressBar() {
+        var total = state.scenes.length * SCENE_SEC;
+        var pct = total > 0 ? Math.min(100, (state.elapsed / total) * 100) : 0;
+        $("progressBarFill").style.width = pct + "%";
+        $("timeDisplay").textContent =
+            "00:" + String(Math.floor(state.elapsed)).padStart(2, "0") +
+            " / 00:" + total.toFixed(1).padStart(4, "0");
+    }
+
+    function updatePrompts() {
+        var st = getSelectedStyle();
+        var unit = ($("unitInput").value || "華語教材").trim();
+        var level = ($("levelInput").value || "B1").trim();
+        var range = ($("rangeInput").value || "").trim();
+        var includeSub = $("togglePromptSub").checked;
+        var totalSec = (state.scenes.length * SCENE_SEC).toFixed(1);
+
+        var enLines = [];
+        enLines.push("Project: " + unit + " (" + level + ") | " + state.scenes.length + " Scenes | " + totalSec + "s | 16:9");
+        if (range) enLines.push("Scope: " + range);
+        enLines.push("Art Medium: " + st.mediumEn);
+        enLines.push("Lighting: " + st.lightingEn);
+        enLines.push("Brushwork & Texture: " + st.brushworkEn);
+        enLines.push(includeSub
+            ? "Subtitle Instruction: Include clean, legible Traditional Chinese subtitles at the bottom center of each frame."
+            : "Subtitle Instruction: Clean text-free frames. No burned-in subtitles, no captions, no speech bubbles.");
+        enLines.push("");
+
+        state.scenes.forEach(function(sc, idx) {
+            var t1 = (idx * SCENE_SEC).toFixed(1);
+            var t2 = ((idx + 1) * SCENE_SEC).toFixed(1);
+            enLines.push("[Scene " + (idx + 1) + " | " + t1 + "s-" + t2 + "s]");
+            enLines.push("Action: " + sc.en);
+            if (includeSub) {
+                enLines.push('Subtitle (Traditional Chinese): "' + sc.zh + '"');
+            }
+            enLines.push("");
+        });
+        enLines.push("Negative Prompt: " + st.negativeEn + (includeSub ? "" : ", subtitles, captions, text overlays"));
+
+        var zhLines = [];
+        zhLines.push("【專案資訊】" + unit + "｜" + level + "｜共 " + state.scenes.length + " 幕（總長 " + totalSec + " 秒・16:9）");
+        if (range) zhLines.push("【課次範圍】" + range);
+        zhLines.push("【視覺媒材】" + st.mediumZh);
+        zhLines.push("【光影氛圍】" + st.lightingZh);
+        zhLines.push("【筆觸質感】" + st.brushworkZh);
+        zhLines.push(includeSub
+            ? "【字幕設定】畫面下方需加入清晰易讀的繁體中文字幕。"
+            : "【字幕設定】純淨無字畫面（不要出現任何字幕、對話框或浮水印文字）。");
+        zhLines.push("");
+
+        state.scenes.forEach(function(sc, idx) {
+            var t1 = (idx * SCENE_SEC).toFixed(1);
+            var t2 = ((idx + 1) * SCENE_SEC).toFixed(1);
+            zhLines.push("第 " + (idx + 1) + " 幕（" + t1 + "s - " + t2 + "s）：");
+            zhLines.push(includeSub ? "畫面台詞／字幕：" + sc.zh : "情境動作參考：" + sc.zh);
+            zhLines.push("");
+        });
+        zhLines.push("【負面排除】" + st.negativeZh);
+
+        $("promptEnBox").value = enLines.join("\n").trim();
+        $("promptZhBox").value = zhLines.join("\n").trim();
+    }
+
+    // =========================================================================
+    // 8. 播放與 zh-TW 語音朗讀控制
+    // =========================================================================
+    function speakText(text) {
+        if (!$("toggleVoice").checked || !("speechSynthesis" in window)) return;
+        try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.lang = "zh-TW";
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
+    }
+
+    function stopPlayback() {
+        state.isPlaying = false;
+        clearInterval(state.timerId);
+        try {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        } catch (e) {}
+        $("btnPlayPause").textContent = "▶ 播放";
+    }
+
+    function startPlayback() {
+        if (!state.scenes.length) return;
+        state.isPlaying = true;
+        $("btnPlayPause").textContent = "⏸ 暫停";
+        updateStage(true);
+        speakText(state.scenes[state.currentIndex].zh);
+
+        clearInterval(state.timerId);
+        state.timerId = setInterval(function() {
+            if (!state.isPlaying) return;
+            var total = state.scenes.length * SCENE_SEC;
+            state.elapsed += 0.1;
+            if (state.elapsed >= total) {
+                state.elapsed = total;
+                updateProgressBar();
+                stopPlayback();
+                return;
+            }
+            var nextIdx = Math.min(Math.floor(state.elapsed / SCENE_SEC), state.scenes.length - 1);
+            if (nextIdx !== state.currentIndex) {
+                state.currentIndex = nextIdx;
+                renderStoryboard();
+                updateStage(true);
+                speakText(state.scenes[nextIdx].zh);
+            } else {
+                updateProgressBar();
+            }
+        }, 100);
+    }
+
+    // =========================================================================
+    // 9. 匯出真實 .webm 影片檔 & 離線 .html 微電影（僅匯出已生成或上傳的圖片）
+    // =========================================================================
+    function getReadyScenes() {
+        return state.scenes.filter(function(s) { return s.img && s.status === "ok"; });
+    }
+
+    function loadImageElement(src) {
+        return new Promise(function(resolve, reject) {
+            var img = new Image();
+            img.onload = function() { resolve(img); };
+            img.onerror = function() { reject(new Error("IMG_LOAD_FAILED")); };
+            img.src = src;
+        });
+    }
+
+    function drawSubtitleOnCanvas(ctx, text, width, height) {
+        ctx.save();
+        ctx.font = '700 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        var maxTextWidth = width - 140;
+        var display = text;
+        if (ctx.measureText(display).width > maxTextWidth) {
+            while (display.length > 0 && ctx.measureText(display + "…").width > maxTextWidth) {
+                display = display.slice(0, -1);
+            }
+            display += "…";
+        }
+        var textWidth = ctx.measureText(display).width;
+        var padX = 28;
+        var boxW = textWidth + padX * 2;
+        var boxH = 62;
+        var boxX = (width - boxW) / 2;
+        var boxY = height - 102;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.strokeStyle = "#E6DFD5";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#1C1917";
+        ctx.fillText(display, width / 2, boxY + boxH / 2 + 1);
+        ctx.restore();
+    }
+
+    async function exportWebmVideo() {
+        if (state.isExporting) return;
+        var readyScenes = getReadyScenes();
+        if (!readyScenes.length) {
+            showToast("⚠️ 目前尚無已生成的畫面，請先點擊「✨ 生成對應畫風微影片」或上傳圖片！");
+            return;
+        }
+        if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+            showToast("⚠️ 您的瀏覽器不支援 .webm 錄製，請改用「📦 匯出離線微電影 (.html)」！");
+            return;
+        }
+
+        stopPlayback();
+        state.isExporting = true;
+        var overlay = $("exportOverlay");
+        var statusText = $("exportStatusText");
+        var progBar = $("exportProgressBar");
+        overlay.classList.remove("hidden");
+        overlay.classList.add("flex");
+        progBar.style.width = "0%";
+        statusText.textContent = "正在載入圖片並準備錄製...";
+
+        try {
+            var canvas = $("exportCanvas");
+            var ctx = canvas.getContext("2d");
+            var width = 1280, height = 720;
+            var showSub = $("togglePlayerSub").checked;
+            var totalMs = readyScenes.length * SCENE_SEC * 1000;
+
+            var loadedImages = [];
+            for (var i = 0; i < readyScenes.length; i++) {
+                loadedImages.push(await loadImageElement(readyScenes[i].img));
+            }
+
+            var mimeType = "";
+            if (MediaRecorder.isTypeSupported("video/webm;codecs=vp9")) {
+                mimeType = "video/webm;codecs=vp9";
+            } else if (MediaRecorder.isTypeSupported("video/webm;codecs=vp8")) {
+                mimeType = "video/webm;codecs=vp8";
+            } else if (MediaRecorder.isTypeSupported("video/webm")) {
+                mimeType = "video/webm";
+            } else {
+                throw new Error("NO_MIME");
+            }
+
+            var stream = canvas.captureStream(30);
+            var recorder = new MediaRecorder(stream, { mimeType: mimeType });
+            var chunks = [];
+            recorder.ondataavailable = function(e) {
+                if (e.data && e.data.size > 0) chunks.push(e.data);
+            };
+            var donePromise = new Promise(function(resolve) {
+                recorder.onstop = function() { resolve(); };
+            });
+
+            recorder.start();
+            var startTime = performance.now();
+
+            function drawFrame(now) {
+                var elapsedMs = Math.min(now - startTime, totalMs);
+                var elapsedSec = elapsedMs / 1000;
+                var sceneIdx = Math.min(Math.floor(elapsedSec / SCENE_SEC), readyScenes.length - 1);
+                var localProgress = (elapsedSec - sceneIdx * SCENE_SEC) / SCENE_SEC;
+
+                var scale = 1.0 + 0.06 * localProgress;
+                var offsetX = -10 * localProgress;
+                var offsetY = -5 * localProgress;
+
+                ctx.fillStyle = "#FAF8F5";
+                ctx.fillRect(0, 0, width, height);
+
+                var img = loadedImages[sceneIdx];
+                ctx.save();
+                ctx.translate(width / 2 + offsetX, height / 2 + offsetY);
+                ctx.scale(scale, scale);
+                var imgRatio = img.width / img.height;
+                var canvasRatio = width / height;
+                var dw = width, dh = height;
+                if (imgRatio > canvasRatio) {
+                    dh = height;
+                    dw = height * imgRatio;
+                } else {
+                    dw = width;
+                    dh = width / imgRatio;
+                }
+                ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+                ctx.restore();
+
+                if (showSub) {
+                    drawSubtitleOnCanvas(ctx, readyScenes[sceneIdx].zh, width, height);
+                }
+
+                var pct = Math.min(100, (elapsedMs / totalMs) * 100);
+                progBar.style.width = pct.toFixed(0) + "%";
+                statusText.textContent = "正在錄製第 " + (sceneIdx + 1) + " / " + readyScenes.length + " 幕... (" + pct.toFixed(0) + "%)";
+
+                if (elapsedMs < totalMs) {
+                    requestAnimationFrame(drawFrame);
+                } else {
+                    setTimeout(function() { recorder.stop(); }, 150);
+                }
+            }
+
+            requestAnimationFrame(drawFrame);
+            await donePromise;
+
+            var blob = new Blob(chunks, { type: mimeType });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            var safeUnit = ($("unitInput").value || "華語微影片").replace(/[\\/:*?"<>|]/g, "_");
+            a.href = url;
+            a.download = safeUnit + "_" + readyScenes.length + "幕.webm";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+            showToast("✅ .webm 影片檔已匯出下載！");
+        } catch (err) {
+            showToast("⚠️ 錄製失敗，請改用「📦 匯出離線微電影 (.html)」！");
+        } finally {
+            state.isExporting = false;
+            overlay.classList.add("hidden");
+            overlay.classList.remove("flex");
+        }
+    }
+
+    function exportOfflineHtmlMovie() {
+        var readyScenes = getReadyScenes();
+        if (!readyScenes.length) {
+            showToast("⚠️ 目前尚無已生成的畫面，請先點擊「✨ 生成對應畫風微影片」或上傳圖片！");
+            return;
+        }
+        var unit = ($("unitInput").value || "華語微影片").trim();
+        var level = ($("levelInput").value || "B1").trim();
+        var selSt = getSelectedStyle();
+        var totalSec = (readyScenes.length * SCENE_SEC).toFixed(1);
+        var showSubDefault = $("togglePlayerSub").checked;
+        var scenesJson = JSON.stringify(readyScenes.map(function(s) {
+            return { zh: s.zh, img: s.img };
+        }));
+
+        var htmlDoc =
+            '<!DOCTYPE html>\n<html lang="zh-TW">\n<head>\n<meta charset="UTF-8">\n' +
+            '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+            '<title>' + unit + '（離線微電影）</title>\n' +
+            '<style>\n' +
+            'body{margin:0;background:#FAF8F5;color:#1C1917;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px;box-sizing:border-box;}\n' +
+            '.card{max-width:960px;width:100%;background:#FFFFFF;border:1px solid #E6DFD5;border-radius:20px;overflow:hidden;box-shadow:0 12px 32px rgba(28,25,23,0.08);}\n' +
+            '.top{padding:14px 20px;border-bottom:1px solid #F0ECE5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}\n' +
+            '.stage{position:relative;aspect-ratio:16/9;background:#F5F2EC;overflow:hidden;}\n' +
+            '.stage img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 3.5s ease-out;}\n' +
+            '.badge{position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.95);border:1px solid #E6DFD5;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;}\n' +
+            '.sub{position:absolute;bottom:16px;left:16px;right:16px;text-align:center;}\n' +
+            '.sub span{display:inline-block;background:rgba(255,255,255,0.95);border:1px solid #E6DFD5;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,0.08);}\n' +
+            '.bar{padding:14px 20px;border-top:1px solid #F0ECE5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#FAF8F5;}\n' +
+            'button{background:#D97706;color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;}\n' +
+            'button.sec{background:#F4EFE7;color:#1C1917;border:1px solid #DDD5C9;margin-left:6px;}\n' +
+            '</style>\n</head>\n<body>\n' +
+            '<div class="card">\n' +
+            '<div class="top"><strong>' + unit + '（' + level + '）</strong><span style="font-size:12px;font-weight:700;color:#B45309;">' + selSt.icon + ' ' + selSt.name + '</span></div>\n' +
+            '<div class="stage"><img id="im" src="" alt="scene"><div class="badge" id="bd">第 1 幕</div><div class="sub" id="sw"><span id="sb"></span></div></div>\n' +
+            '<div class="bar"><div><button onclick="play()">▶ 播放有聲微電影 (' + totalSec + '秒)</button><button class="sec" onclick="toggleSub()">👁️ 顯示/隱藏字幕</button></div><span id="st" style="font-size:12px;font-weight:700;color:#059669;">已就緒（離線可用）</span></div>\n' +
+            '</div>\n<script>\n' +
+            'var S=' + scenesJson + ',t=null,showSub=' + (showSubDefault ? 'true' : 'false') + ';\n' +
+            'function sp(x){try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(x);u.lang="zh-TW";window.speechSynthesis.speak(u);}catch(e){}}\n' +
+            'function show(i){var im=document.getElementById("im");im.style.transition="none";im.style.transform="scale(1) translate(0,0)";im.src=S[i].img;void im.offsetWidth;im.style.transition="transform 3.5s ease-out";im.style.transform="scale(1.06) translate(-6px,-3px)";document.getElementById("bd").textContent="第 "+(i+1)+" / "+S.length+" 幕";document.getElementById("sb").textContent=S[i].zh;document.getElementById("sw").style.display=showSub?"block":"none";document.getElementById("st").textContent="播放中：第 "+(i+1)+" 幕";sp(S[i].zh);}\n' +
+            'function play(){clearInterval(t);show(0);var k=1;t=setInterval(function(){if(k>=S.length){clearInterval(t);document.getElementById("st").textContent="播放完畢";return;}show(k++);},3500);}\n' +
+            'function toggleSub(){showSub=!showSub;document.getElementById("sw").style.display=showSub?"block":"none";}\n' +
+            'window.onload=function(){show(0);};\n' +
+            '<\/script>\n</body>\n</html>';
+
+        var blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        var safeUnit = unit.replace(/[\\/:*?"<>|]/g, "_");
+        a.href = url;
+        a.download = safeUnit + "_離線微電影.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+        showToast("📦 已匯出離線微電影 (.html)！");
+    }
+
+    function copyTextarea(id, label) {
+        var el = $(id);
+        el.select();
+        el.setSelectionRange(0, el.value.length);
+        try {
+            document.execCommand("copy");
+            showToast("✅ 已複製" + label + "！");
+        } catch (e) {
+            showToast("⚠️ 請手動全選並複製" + label);
+        }
+    }
+
+    function rebuildScenes() {
+        stopPlayback();
+        state.sceneCount = parseInt($("sceneCountSelect").value, 10) || 3;
+        state.currentIndex = 0;
+        state.elapsed = 0;
+        state.scenes = splitLessonIntoScenes($("lessonTextarea").value, state.sceneCount);
+        renderStoryboard();
+        updateStage(false);
+        updatePrompts();
+    }
+
+    // =========================================================================
+    // 10. 初始化與事件綁定
+    // =========================================================================
+    function init() {
+        renderStyles();
+        rebuildScenes();
+
+        document.querySelectorAll(".preset-btn").forEach(function(btn) {
+            btn.addEventListener("click", function() {
+                var p = PRESETS[btn.getAttribute("data-preset")];
+                if (!p) return;
+                $("unitInput").value = p.unit;
+                $("levelInput").value = p.level;
+                $("rangeInput").value = p.range;
+                $("lessonTextarea").value = p.text;
+                rebuildScenes();
+                showToast("💡 已套用範例：" + p.unit);
+            });
+        });
+
+        $("sceneCountSelect").addEventListener("change", rebuildScenes);
+        $("lessonTextarea").addEventListener("input", updatePrompts);
+        $("unitInput").addEventListener("input", function() {
+            updateStage(false);
+            updatePrompts();
+        });
+        $("levelInput").addEventListener("input", function() {
+            updateStage(false);
+            updatePrompts();
+        });
+        $("rangeInput").addEventListener("input", updatePrompts);
+        $("customStyleInput").addEventListener("input", function() {
+            if (state.styleId === "custom") {
+                updatePrompts();
+            }
+        });
+
+        $("togglePlayerSub").addEventListener("change", function() { updateStage(false); });
+        $("togglePromptSub").addEventListener("change", updatePrompts);
+        $("toggleVoice").addEventListener("change", function() {
+            if (!$("toggleVoice").checked) {
+                try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            updateStage(false);
+        });
+
+        $("btnSubQuickToggle").addEventListener("click", function() {
+            $("togglePlayerSub").checked = !$("togglePlayerSub").checked;
+            updateStage(false);
+        });
+        $("btnVoiceQuickToggle").addEventListener("click", function() {
+            $("toggleVoice").checked = !$("toggleVoice").checked;
+            $("toggleVoice").dispatchEvent(new Event("change"));
+        });
+
+        $("btnGenerateAll").addEventListener("click", generateAllScenes);
+        $("stageRetryBtn").addEventListener("click", function() {
+            generateSingleScene(state.currentIndex);
+        });
+
+        $("btnExportWebm").addEventListener("click", exportWebmVideo);
+        $("btnExportHtml").addEventListener("click", exportOfflineHtmlMovie);
+
+        $("btnPlayPause").addEventListener("click", function() {
+            if (state.isPlaying) {
+                stopPlayback();
+            } else {
+                if (state.elapsed >= state.scenes.length * SCENE_SEC) {
+                    state.elapsed = 0;
+                    state.currentIndex = 0;
+                    renderStoryboard();
+                }
+                startPlayback();
+            }
+        });
+        $("btnRestart").addEventListener("click", function() {
+            stopPlayback();
+            state.elapsed = 0;
+            state.currentIndex = 0;
+            renderStoryboard();
+            startPlayback();
+        });
+        $("progressBarWrap").addEventListener("click", function(e) {
+            var rect = e.currentTarget.getBoundingClientRect();
+            var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            state.elapsed = ratio * state.scenes.length * SCENE_SEC;
+            state.currentIndex = Math.min(Math.floor(state.elapsed / SCENE_SEC), state.scenes.length - 1);
+            renderStoryboard();
+            updateStage(false);
+        });
+
+        $("btnCopyEn").addEventListener("click", function() { copyTextarea("promptEnBox", "英文提示詞"); });
+        $("btnCopyZh").addEventListener("click", function() { copyTextarea("promptZhBox", "中文提示詞"); });
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>

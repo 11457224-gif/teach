@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>information gap資訊差工作單生成器（全教材通用）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Noto Sans TC & Inter Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea, td, th {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        /* Highlight inline editable fields on hover/focus */
+        [contenteditable="true"]:hover {
+            background-color: rgba(42, 157, 143, 0.08);
+            border-radius: 4px;
+            cursor: text;
+        }
+        [contenteditable="true"]:focus {
+            outline: 2px solid #1E7E68;
+            background-color: #ecfdf5;
+            border-radius: 6px;
+        }
+        /* Print styles for A4 double-page A/B output */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only-container {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .a4-sheet {
+                box-shadow: none !important;
+                border: 1.5px solid #94a3b8 !important;
+                border-radius: 10px !important;
+                margin: 0 !important;
+                padding: 12mm 14mm !important;
+                width: 100% !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-sheet:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#F6F8F7] text-stone-800 antialiased min-h-screen">
+
+    <!-- Top Navigation Bar (Mint Green × Warm Terracotta Orange) -->
+    <header class="no-print bg-gradient-to-r from-[#1E7E68] to-[#2A9D8F] text-white sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#D96B43] text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
+                    A⇄B
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-black tracking-tight text-white">information gap資訊差工作單生成器</h1>
+                        <span class="bg-white/15 text-emerald-50 text-[11px] font-bold px-2.5 py-0.5 rounded-full">全教材通用・自訂範圍與程度・不限課次</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openDownloadModal()" class="bg-[#D96B43] hover:bg-[#c25933] text-white text-xs sm:text-sm font-black px-4 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                    <span>⬇️</span>
+                    <span>下載工作單 (無阻擋存檔)</span>
+                </button>
+                <button type="button" onclick="triggerPrintAB()" class="bg-white hover:bg-emerald-50 text-[#1E7E68] text-xs font-black px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                    <span>🖨️</span>
+                    <span>列印 A4 雙頁</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Floating Toast Notification -->
+    <div id="toastBanner" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-md bg-stone-900 border-2 border-[#2A9D8F] text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+        <span id="toastIcon" class="text-lg">💡</span>
+        <div class="text-xs sm:text-sm font-medium leading-snug" id="toastMessage"></div>
+        <button type="button" onclick="hideToast()" class="text-stone-400 hover:text-white text-xs font-bold ml-auto px-1.5 py-1 cursor-pointer">✕</button>
+    </div>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="no-print max-w-7xl mx-auto px-4 sm:px-6 py-5">
+        <div class="flex flex-col lg:flex-row gap-5 items-start">
+
+            <!-- ========================================================= -->
+            <!-- Left Sidebar (~400px): Free-form Textbook & Content Inputs -->
+            <!-- ========================================================= -->
+            <aside class="w-full lg:w-[400px] shrink-0 bg-white rounded-2xl p-4 sm:p-5 border border-emerald-900/10 shadow-sm space-y-4">
+
+                <!-- Header & Clear Button -->
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                    <span class="text-xs font-black text-[#1E7E68]">📚 教材設定與課次範圍（全自由填寫）</span>
+                    <button type="button" onclick="clearAllTeacherInputs()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition cursor-pointer">
+                        🗑️ 清空全部重填
+                    </button>
+                </div>
+
+                <!-- Free-form Textbook Metadata Section -->
+                <div class="p-3.5 rounded-xl bg-[#f3f7f5] border border-emerald-900/10 space-y-3">
+                    <!-- 教材名稱 -->
+                    <div>
+                        <label for="inputTextbookName" class="block text-xs font-black text-stone-700 mb-1">📖 教材名稱（自由填寫）</label>
+                        <input id="inputTextbookName" type="text" oninput="syncMetaToCurrentSheet()" placeholder="例如：當代中文課程第三冊 / 時代華語一 / 自編教材" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold text-stone-800 focus:outline-none focus:border-[#1E7E68]">
+                    </div>
+
+                    <!-- 課文程度 (with datalist suggestions) -->
+                    <div>
+                        <label for="inputLevel" class="block text-xs font-black text-stone-700 mb-1">🎯 課文程度（可選或自行輸入）</label>
+                        <input id="inputLevel" list="levelOptions" type="text" oninput="syncMetaToCurrentSheet()" placeholder="例如：A1 初級 / B1 中級 / TBCL 3級" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold text-stone-800 focus:outline-none focus:border-[#1E7E68]">
+                        <datalist id="levelOptions">
+                            <option value="零起點 / Pre-A1"></option>
+                            <option value="初級 / CEFR A1 / TBCL 1–2級"></option>
+                            <option value="初級進階 / CEFR A2 / TBCL 3級"></option>
+                            <option value="中級 / CEFR B1 / TBCL 4級"></option>
+                            <option value="中高級 / CEFR B2 / TBCL 5級"></option>
+                            <option value="高級 / CEFR C1 / TBCL 6–7級"></option>
+                        </datalist>
+                    </div>
+
+                    <!-- 課次範圍: 第 [number] 課 到 第 [number] 課 -->
+                    <div>
+                        <label class="block text-xs font-black text-stone-700 mb-1">🔢 課次範圍（第幾課 ～ 第幾課）</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 focus-within:border-[#1E7E68]">
+                                <span class="text-xs font-bold text-stone-500 shrink-0">第</span>
+                                <input id="inputLessonStart" type="number" min="1" max="99" value="1" oninput="syncMetaToCurrentSheet()" class="w-full text-center text-sm font-black text-[#1E7E68] focus:outline-none">
+                                <span class="text-xs font-bold text-stone-500 shrink-0">課</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 focus-within:border-[#D96B43]">
+                                <span class="text-xs font-bold text-stone-500 shrink-0">到 第</span>
+                                <input id="inputLessonEnd" type="number" min="1" max="99" value="1" oninput="syncMetaToCurrentSheet()" class="w-full text-center text-sm font-black text-[#D96B43] focus:outline-none">
+                                <span class="text-xs font-bold text-stone-500 shrink-0">課</span>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-stone-500 mt-1">若只教單一課，起迄填相同數字即可（例如：第 5 課 到 第 5 課）。</p>
+                    </div>
+                </div>
+
+                <!-- 本次練習主題標題 -->
+                <div>
+                    <label for="inputLessonTitle" class="block text-xs font-black text-stone-700 mb-1">📌 本次練習主題標題（選填）</label>
+                    <input id="inputLessonTitle" type="text" oninput="syncMetaToCurrentSheet()" placeholder="例如：逛夜市與點餐 / 校園生活與轉系" class="w-full px-3 py-2 rounded-xl bg-[#F6F8F7] border border-stone-200 text-xs sm:text-sm font-bold text-stone-800 focus:outline-none focus:border-[#1E7E68]">
+                </div>
+
+                <!-- 區塊一：活動一課文／對話／單詞 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="inputBlock1" class="text-xs font-black text-[#1E7E68]">區塊一：活動一課文／對話／單詞</label>
+                        <span class="text-[10px] text-stone-400">必填・自動過濾語法術語</span>
+                    </div>
+                    <textarea id="inputBlock1" rows="5" placeholder="請貼上任何課文、對話或單詞清單（例如：人物對話、旅遊行程、食物價錢...）" class="w-full px-3 py-2 rounded-xl bg-[#F6F8F7] border border-stone-200 text-xs text-stone-800 leading-relaxed focus:outline-none focus:border-[#1E7E68]"></textarea>
+                </div>
+
+                <!-- 區塊二：活動二課文／文章／單詞（選填） -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="inputBlock2" class="text-xs font-black text-[#D96B43]">區塊二：活動二課文／文章／單詞（選填）</label>
+                        <span class="text-[10px] text-stone-400">留空則僅生成一個活動</span>
+                    </div>
+                    <textarea id="inputBlock2" rows="4" placeholder="選填：貼上第二段文章或第二組單詞練習（若不需要可留空）" class="w-full px-3 py-2 rounded-xl bg-[#F6F8F7] border border-stone-200 text-xs text-stone-800 leading-relaxed focus:outline-none focus:border-[#D96B43]"></textarea>
+                </div>
+
+                <!-- 老師一句話微調指令 -->
+                <div class="p-3 rounded-xl bg-[#f3f7f5] border border-emerald-900/10 space-y-2">
+                    <label for="teacherInstructionInput" class="block text-xs font-black text-[#1E7E68]">🧑‍🏫 老師一句話微調指令（選填）</label>
+                    <input id="teacherInstructionInput" type="text" onkeydown="if(event.key==='Enter') generateNewWorksheetVersion()" placeholder="例如：把人物改成班上同學、減少兩格挖空降低難度..." class="w-full px-3 py-1.5 rounded-lg bg-white border border-emerald-900/20 text-xs text-stone-800 focus:outline-none focus:border-[#1E7E68]">
+                    <div class="flex flex-wrap gap-1">
+                        <button type="button" onclick="setInstructionChip('把人物改成大衛和小美')" class="px-2 py-0.5 rounded bg-white hover:bg-emerald-50 text-[#1E7E68] border border-emerald-200 text-[10px] font-bold cursor-pointer">
+                            + 人物改大衛/小美
+                        </button>
+                        <button type="button" onclick="setInstructionChip('減少兩格挖空')" class="px-2 py-0.5 rounded bg-white hover:bg-emerald-50 text-[#1E7E68] border border-emerald-200 text-[10px] font-bold cursor-pointer">
+                            + 減少兩格挖空
+                        </button>
+                        <button type="button" onclick="setInstructionChip('句子改短一點')" class="px-2 py-0.5 rounded bg-white hover:bg-orange-50 text-[#D96B43] border border-orange-200 text-[10px] font-bold cursor-pointer">
+                            + 句子改短一點
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Primary CTA Button -->
+                <button type="button" id="generateCtaBtn" onclick="generateNewWorksheetVersion()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#1E7E68] to-[#2A9D8F] hover:from-[#176452] hover:to-[#228276] active:scale-[0.99] text-white font-black text-xs sm:text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                    <span>✨</span>
+                    <span id="generateCtaLabel">生成 / 更新 A/B 資訊差工作單</span>
+                </button>
+            </aside>
+
+            <!-- ========================================================= -->
+            <!-- Right Workspace: Version History, Tabs & A4 Live Preview  -->
+            <!-- ========================================================= -->
+            <section class="flex-1 w-full min-w-0 space-y-4">
+
+                <!-- Version History & View Mode Toolbar -->
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-emerald-900/10 shadow-sm space-y-3">
+                    <!-- Version History Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-100">
+                        <div class="flex flex-wrap items-center gap-1.5" id="versionHistoryBar"></div>
+                        <span class="text-[11px] text-stone-400 font-medium">點擊工作單上任何文字可直接打字修改</span>
+                    </div>
+
+                    <!-- View Tabs & Shuffle -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="viewTab_A" onclick="switchViewMode('A')" class="px-3 py-1.5 rounded-xl bg-[#1E7E68] text-white text-xs font-black transition cursor-pointer">
+                                👤 學生 A 卷
+                            </button>
+                            <button type="button" id="viewTab_B" onclick="switchViewMode('B')" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-orange-50 text-stone-700 text-xs font-bold transition cursor-pointer">
+                                👤 學生 B 卷
+                            </button>
+                            <button type="button" id="viewTab_BOTH" onclick="switchViewMode('BOTH')" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-emerald-50 text-stone-700 text-xs font-bold transition cursor-pointer">
+                                📑 A / B 雙卷並列
+                            </button>
+                            <button type="button" id="viewTab_KEY" onclick="switchViewMode('KEY')" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-rose-50 text-stone-700 text-xs font-bold transition cursor-pointer">
+                                ✅ 教師解答卷 (紅字答案)
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="shuffleBlankAssignments()" class="px-3 py-1.5 rounded-xl bg-[#fdf2ee] hover:bg-orange-100 text-[#D96B43] border border-orange-200 text-xs font-black transition cursor-pointer flex items-center gap-1">
+                            <span>🔄</span>
+                            <span>換一組挖空</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive A4 Worksheet Canvas -->
+                <div id="worksheetCanvas" class="space-y-6"></div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- 3-Track Download Center Modal -->
+    <div id="downloadModal" class="no-print hidden fixed inset-0 bg-stone-950/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-emerald-900/15 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-100 text-[#1E7E68] flex items-center justify-center text-lg font-black">⬇️</span>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-black text-stone-900">下載工作單（三軌無阻擋存檔中心）</h3>
+                        <p class="text-xs text-stone-500">已包含第 1 頁「學生 A 卷」與第 2 頁「學生 B 卷」（自動分頁列印）</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDownloadModal()" class="text-stone-400 hover:text-stone-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Track 1: Data URI standalone HTML download -->
+            <div class="p-4 rounded-2xl bg-[#f3f7f5] border border-emerald-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-black text-[#1E7E68]">軌道一：下載獨立 A4 雙頁工作單（.html 檔）</span>
+                    <span class="text-[11px] font-bold bg-[#1E7E68] text-white px-2 py-0.5 rounded-full">雙擊即印・離線可用</span>
+                </div>
+                <p class="text-xs text-stone-600">若預覽視窗阻擋左鍵自動下載，請在下方綠色按鈕上按<strong>「滑鼠右鍵 ➔ 另存連結為」</strong>即可存進電腦。</p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <a id="modalDirectDownloadLink" href="#" download="info_gap_AB.html" onclick="showToast('若瀏覽器未自動儲存，請在綠色按鈕上按「滑鼠右鍵 ➔ 另存連結為」！', '⬇️')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1E7E68] hover:bg-[#176452] text-white text-xs font-black shadow-sm">
+                        <span>💾</span>
+                        <span>點此下載（或右鍵 ➔ 另存連結為）</span>
+                    </a>
+                    <button type="button" onclick="closeDownloadModal(); triggerPrintAB();" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 text-xs font-black cursor-pointer">
+                        <span>🖨️</span>
+                        <span>直接列印 / 另存 PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Track 2: Copy Rich Word Table -->
+            <div class="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-black text-[#D96B43]">軌道二：複製 Word / Google 文件專用格式（含完整表格框線）</span>
+                    <span class="text-[11px] font-bold bg-orange-100 text-[#D96B43] px-2 py-0.5 rounded-full">一鍵貼上 Word</span>
+                </div>
+                <p class="text-xs text-stone-600">點擊下方按鈕後，打開 Word 或 Google 文件按 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">Ctrl+V</kbd>（Mac 按 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">Cmd+V</kbd>）立刻出現排版好的 A/B 表格。</p>
+                <button type="button" onclick="copyRichWordTable()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D96B43] hover:bg-[#c25933] text-white text-xs font-black shadow-sm cursor-pointer">
+                    <span>📄</span>
+                    <span>一鍵複製 Word 專用格式化表格</span>
+                </button>
+            </div>
+
+            <!-- Track 3: Copy Raw HTML -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-black text-stone-800">軌道三：HTML 原始碼（貼入記事本存成 .html）</span>
+                    <button type="button" onclick="copyRawHtmlBox()" class="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold cursor-pointer">
+                        📋 一鍵複製 HTML 原始碼
+                    </button>
+                </div>
+                <textarea id="rawHtmlExportBox" readonly rows="4" onclick="this.select()" class="w-full bg-white border border-stone-300 rounded-xl p-2.5 text-[11px] font-mono text-stone-600 focus:outline-none"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print-only Container (A4 page-break A + B) -->
+    <div id="printContainer" class="hidden print-only-container"></div>
+
+<script>
+// =========================================================================
+// State & Version History Management
+// =========================================================================
+let versions = [];
+let activeVersionIndex = 0;
+let currentViewMode = "A"; // "A" | "B" | "BOTH" | "KEY"
+
+/**
+ * Display a temporary toast banner message.
+ */
+function showToast(msg, icon = "💡") {
+    try {
+        const banner = document.getElementById("toastBanner");
+        if (!banner) return;
+        document.getElementById("toastIcon").textContent = icon;
+        document.getElementById("toastMessage").textContent = msg;
+        banner.classList.remove("hidden");
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+            banner.classList.add("hidden");
+        }, 4000);
+    } catch (e) {}
+}
+
+function hideToast() {
+    try {
+        const banner = document.getElementById("toastBanner");
+        if (banner) banner.classList.add("hidden");
+    } catch (e) {}
+}
+
+/**
+ * Format lesson range string from start/end number inputs.
+ * Same number -> "第 X 課", Range -> "第 X 課 ～ 第 Y 課"
+ */
+function getScopeString() {
+    const start = document.getElementById("inputLessonStart").value.trim();
+    const end = document.getElementById("inputLessonEnd").value.trim();
+    if (!start && !end) return "";
+    if (start && (!end || start === end)) return `第 ${start} 課`;
+    if (!start && end) return `第 ${end} 課`;
+    return `第 ${start} 課 ～ 第 ${end} 課`;
+}
+
+/**
+ * Read current metadata values from the left sidebar inputs.
+ */
+function getFormMeta() {
+    return {
+        textbookName: document.getElementById("inputTextbookName").value.trim(),
+        level: document.getElementById("inputLevel").value.trim(),
+        lessonStart: document.getElementById("inputLessonStart").value.trim(),
+        lessonEnd: document.getElementById("inputLessonEnd").value.trim(),
+        scopeText: getScopeString(),
+        lessonTitle: document.getElementById("inputLessonTitle").value.trim() || "華語資訊差練習"
+    };
+}
+
+/**
+ * Initialize app on DOMContentLoaded with a generic dialogue example.
+ */
+function initApp() {
+    document.getElementById("inputTextbookName").value = "";
+    document.getElementById("inputLevel").value = "初級 / CEFR A1 / TBCL 1–2級";
+    document.getElementById("inputLessonStart").value = "1";
+    document.getElementById("inputLessonEnd").value = "1";
+    document.getElementById("inputLessonTitle").value = "逛夜市與點餐";
+    document.getElementById("inputBlock1").value =
+        "大衛：小美，這家店的珍珠奶茶多少錢？\n" +
+        "小美：一杯六十塊，你要不要買？\n" +
+        "大衛：太貴了，可以便宜一點嗎？\n" +
+        "小美：好吧，那算你五十塊。你要大杯還是中杯？\n" +
+        "大衛：我要一杯大杯的，謝謝！";
+
+    const meta = getFormMeta();
+    const starterData = buildSmartLocalWorksheet(
+        meta,
+        document.getElementById("inputBlock1").value,
+        "",
+        ""
+    );
+
+    versions = [{
+        label: "版本 1",
+        data: starterData
+    }];
+    activeVersionIndex = 0;
+    renderVersionHistoryBar();
+    renderWorksheetCanvas();
+}
+
+/**
+ * Sync textbook metadata immediately to the active worksheet preview.
+ */
+function syncMetaToCurrentSheet() {
+    if (!versions[activeVersionIndex]) return;
+    const meta = getFormMeta();
+    const ws = versions[activeVersionIndex].data;
+    ws.textbookName = meta.textbookName;
+    ws.level = meta.level;
+    ws.scopeText = meta.scopeText;
+    ws.lessonTitle = meta.lessonTitle;
+    renderWorksheetCanvas();
+}
+
+/**
+ * Clear all left sidebar inputs so teachers can start fresh.
+ */
+function clearAllTeacherInputs() {
+    document.getElementById("inputTextbookName").value = "";
+    document.getElementById("inputLevel").value = "";
+    document.getElementById("inputLessonStart").value = "";
+    document.getElementById("inputLessonEnd").value = "";
+    document.getElementById("inputLessonTitle").value = "";
+    document.getElementById("inputBlock1").value = "";
+    document.getElementById("inputBlock2").value = "";
+    document.getElementById("teacherInstructionInput").value = "";
+    document.getElementById("inputTextbookName").focus();
+    showToast("已清空全部欄位！請自行填寫教材、程度、課次範圍與課文內容。", "🗑️");
+}
+
+function setInstructionChip(text) {
+    document.getElementById("teacherInstructionInput").value = text;
+}
+
+// =========================================================================
+// Local Smart Parsing Engine (Grammar Jargon Filter + Dialogue/Text Parser)
+// =========================================================================
+function stripGrammarJargonLines(rawText) {
+    if (!rawText) return "";
+    const jargonPatterns = [
+        /^目標生詞.*$/gm,
+        /^語法點.*$/gm,
+        /^難度錨點.*$/gm,
+        /^可能補語[：:].*$/gm,
+        /^趨向補語.*$/gm,
+        /^結果補語[：:].*$/gm,
+        /^量詞[：:].*$/gm,
+        /^形容詞\+.*$/gm,
+        /^語言支援.*$/gm,
+        /^操練.*$/gm
+    ];
+    let cleaned = rawText;
+    jargonPatterns.forEach(rx => {
+        cleaned = cleaned.replace(rx, "");
+    });
+    return cleaned.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function buildSmartLocalWorksheet(meta, block1Text, block2Text, instruction) {
+    const parseBlockToActivity = (rawBlock, actIndex) => {
+        const cleaned = stripGrammarJargonLines(rawBlock);
+        const lines = cleaned.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+        // Detect dialogue lines (speaker: content)
+        const dialogueLines = [];
+        lines.forEach(line => {
+            const match = line.match(/^([^\s：:]{1,6})[：:](.+)$/);
+            if (match && !["文章1", "文章2", "對話", "課文"].includes(match[1])) {
+                dialogueLines.push({ speaker: match[1], content: match[2].trim() });
+            }
+        });
+
+        // Case A: Dialogue format
+        if (dialogueLines.length >= 2) {
+            const grouped = {};
+            const order = [];
+            dialogueLines.forEach(item => {
+                if (!grouped[item.speaker]) {
+                    grouped[item.speaker] = [];
+                    order.push(item.speaker);
+                }
+                grouped[item.speaker].push(item.content);
+            });
+
+            const rows = order.slice(0, 4).map((sp, rIdx) => {
+                const utterances = grouped[sp];
+                const part1 = utterances[0] || "";
+                const part2 = utterances.slice(1).join(" ") || utterances[0] || "";
+                return {
+                    cells: [
+                        { text: sp, role: "BOTH" },
+                        { text: part1, role: rIdx % 2 === 0 ? "A" : "B" },
+                        { text: part2, role: rIdx % 2 === 0 ? "B" : "A" }
+                    ]
+                };
+            });
+
+            const firstSpeaker = order[0] || "同學";
+            const sampleAns = (grouped[firstSpeaker] && grouped[firstSpeaker][0]) ? grouped[firstSpeaker][0] : "請看表格回答。";
+            return {
+                title: actIndex === 0 ? "對話資訊交換" : "補充對話練習",
+                qa: { q: `${firstSpeaker}說了什麼？`, a: sampleAns },
+                headers: ["人物", "說的話（一）", "說的話（二）"],
+                rows
+            };
+        }
+
+        // Case B: Narrative text or vocabulary list
+        const sentences = cleaned
+            .split(/[。！？\r\n]+/)
+            .map(s => s.trim())
+            .filter(s => s.length >= 2);
+
+        const rows = [];
+        if (sentences.length >= 2) {
+            for (let i = 0; i < Math.min(sentences.length, 6); i += 2) {
+                const s1 = sentences[i];
+                const s2 = sentences[i + 1] || sentences[i];
+                const idx = rows.length;
+                rows.push({
+                    cells: [
+                        { text: `第 ${idx + 1} 組`, role: "BOTH" },
+                        { text: s1, role: idx % 2 === 0 ? "A" : "B" },
+                        { text: s2, role: idx % 2 === 0 ? "B" : "A" }
+                    ]
+                });
+            }
+        } else {
+            const single = sentences[0] || "課文練習";
+            rows.push({
+                cells: [
+                    { text: "第 1 組", role: "BOTH" },
+                    { text: single, role: "A" },
+                    { text: single, role: "B" }
+                ]
+            });
+        }
+
+        return {
+            title: actIndex === 0 ? "課文資訊交換" : "文章重點練習",
+            qa: { q: "第 1 組的內容是什麼？", a: rows[0]?.cells[1]?.text || "請看表格。" },
+            headers: ["項目", "內容（一）", "內容（二）"],
+            rows
+        };
+    };
+
+    const activities = [];
+    if (block1Text.trim()) {
+        activities.push(parseBlockToActivity(block1Text, 0));
+    }
+    if (block2Text.trim()) {
+        activities.push(parseBlockToActivity(block2Text, 1));
+    }
+
+    const result = {
+        textbookName: meta.textbookName,
+        level: meta.level,
+        scopeText: meta.scopeText,
+        lessonTitle: meta.lessonTitle || "華語資訊差練習",
+        activities,
+        bottomPrompt: "問同學：你最喜歡哪一部分？"
+    };
+
+    // Apply teacher quick instruction tweaks
+    if (instruction) {
+        if (instruction.includes("大衛") || instruction.includes("小美")) {
+            const swap = (t) => t.replace(/安德思/g, "大衛").replace(/羅珊蒂/g, "小美").replace(/何雅婷/g, "雅婷");
+            result.activities.forEach(a => {
+                a.qa.q = swap(a.qa.q);
+                a.qa.a = swap(a.qa.a);
+                a.rows.forEach(r => r.cells.forEach(c => { c.text = swap(c.text); }));
+            });
+        }
+        if (instruction.includes("減少")) {
+            let reduced = 0;
+            result.activities.forEach(a => {
+                a.rows.forEach(r => {
+                    r.cells.forEach((c, ci) => {
+                        if (ci > 0 && (c.role === "A" || c.role === "B") && reduced < 2) {
+                            c.role = "BOTH";
+                            reduced++;
+                        }
+                    });
+                });
+            });
+        }
+        if (instruction.includes("改短")) {
+            result.activities.forEach(a => {
+                a.rows.forEach(r => {
+                    r.cells.forEach((c, ci) => {
+                        if (ci > 0 && c.text.length > 18) {
+                            c.text = c.text.split(/[，,；;]/)[0] || c.text;
+                        }
+                    });
+                });
+            });
+        }
+    }
+
+    return result;
+}
+
+/**
+ * Generate a new worksheet version using the local smart parsing engine.
+ */
+function generateNewWorksheetVersion() {
+    const meta = getFormMeta();
+    const block1Raw = document.getElementById("inputBlock1").value.trim();
+    const block2Raw = document.getElementById("inputBlock2").value.trim();
+    const instruction = document.getElementById("teacherInstructionInput").value.trim();
+
+    if (!block1Raw && !block2Raw) {
+        showToast("請先在左側「區塊一」輸入任何課文、對話或單詞！", "⚠️");
+        document.getElementById("inputBlock1").focus();
+        return;
+    }
+
+    const cleanBlock1 = stripGrammarJargonLines(block1Raw);
+    const cleanBlock2 = stripGrammarJargonLines(block2Raw);
+    const generatedData = buildSmartLocalWorksheet(meta, cleanBlock1, cleanBlock2, instruction);
+
+    const verNum = versions.length + 1;
+    versions.push({
+        label: `版本 ${verNum}`,
+        data: generatedData
+    });
+    activeVersionIndex = versions.length - 1;
+
+    renderVersionHistoryBar();
+    renderWorksheetCanvas();
+    showToast(`已生成「版本 ${verNum}」極簡 A/B 資訊差工作單！可直接點擊格子修改或下載。`, "✨");
+}
+
+// =========================================================================
+// Version History, View Mode Tabs, Shuffle & Inline Editing
+// =========================================================================
+function getCurrentWorksheet() {
+    return versions[activeVersionIndex].data;
+}
+
+function renderVersionHistoryBar() {
+    const bar = document.getElementById("versionHistoryBar");
+    if (!bar) return;
+    bar.innerHTML = `<span class="text-xs font-black text-stone-600 mr-1">📑 已生成版本：</span>`;
+    versions.forEach((v, idx) => {
+        const isActive = idx === activeVersionIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isActive
+            ? "px-3 py-1 rounded-full bg-[#1E7E68] text-white text-xs font-black shadow-sm transition cursor-pointer"
+            : "px-3 py-1 rounded-full bg-stone-100 hover:bg-emerald-50 text-stone-700 text-xs font-bold transition cursor-pointer";
+        btn.textContent = v.label;
+        btn.onclick = () => {
+            activeVersionIndex = idx;
+            renderVersionHistoryBar();
+            renderWorksheetCanvas();
+        };
+        bar.appendChild(btn);
+    });
+}
+
+function switchViewMode(mode) {
+    currentViewMode = mode;
+    ["A", "B", "BOTH", "KEY"].forEach(m => {
+        const btn = document.getElementById(`viewTab_${m}`);
+        if (!btn) return;
+        if (m === mode) {
+            btn.className = m === "B"
+                ? "px-3 py-1.5 rounded-xl bg-[#D96B43] text-white text-xs font-black transition cursor-pointer"
+                : "px-3 py-1.5 rounded-xl bg-[#1E7E68] text-white text-xs font-black transition cursor-pointer";
+        } else {
+            btn.className = "px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-emerald-50 text-stone-700 text-xs font-bold transition cursor-pointer";
+        }
+    });
+    renderWorksheetCanvas();
+}
+
+function shuffleBlankAssignments() {
+    const ws = getCurrentWorksheet();
+    ws.activities.forEach(act => {
+        act.rows.forEach(row => {
+            row.cells.forEach((cell, cIdx) => {
+                if (cIdx === 0) return;
+                if (cell.role === "A") cell.role = "B";
+                else if (cell.role === "B") cell.role = "A";
+            });
+        });
+    });
+    renderWorksheetCanvas();
+    showToast("已互換 A 卷與 B 卷的挖空格子！", "🔄");
+}
+
+function cycleCellRole(actIdx, rIdx, cIdx) {
+    const cell = getCurrentWorksheet().activities[actIdx].rows[rIdx].cells[cIdx];
+    if (cell.role === "A") cell.role = "B";
+    else if (cell.role === "B") cell.role = "BOTH";
+    else cell.role = "A";
+    renderWorksheetCanvas();
+}
+
+function addRowToActivity(actIdx) {
+    const act = getCurrentWorksheet().activities[actIdx];
+    const colCount = act.headers.length;
+    const newCells = [];
+    for (let i = 0; i < colCount; i++) {
+        newCells.push({
+            text: i === 0 ? "新項目" : "點擊輸入課文內容",
+            role: i === 0 ? "BOTH" : (i % 2 === 1 ? "A" : "B")
+        });
+    }
+    act.rows.push({ cells: newCells });
+    renderWorksheetCanvas();
+    showToast("已新增一列，請直接點擊格子打字修改內容！", "➕");
+}
+
+function deleteRowFromActivity(actIdx, rIdx) {
+    const act = getCurrentWorksheet().activities[actIdx];
+    if (act.rows.length <= 1) {
+        showToast("每個活動至少需要保留一列喔！", "💡");
+        return;
+    }
+    act.rows.splice(rIdx, 1);
+    renderWorksheetCanvas();
+}
+
+function syncWorksheetTitle(val) { getCurrentWorksheet().lessonTitle = val.trim(); }
+function syncActivityTitle(actIdx, val) { getCurrentWorksheet().activities[actIdx].title = val.trim(); }
+function syncQaText(actIdx, field, val) { getCurrentWorksheet().activities[actIdx].qa[field] = val.trim(); }
+function syncHeaderText(actIdx, hIdx, val) { getCurrentWorksheet().activities[actIdx].headers[hIdx] = val.trim(); }
+function syncCellText(actIdx, rIdx, cIdx, val) { getCurrentWorksheet().activities[actIdx].rows[rIdx].cells[cIdx].text = val.trim(); }
+function syncBottomPrompt(val) { getCurrentWorksheet().bottomPrompt = val.trim(); }
+
+// =========================================================================
+// Render Interactive A4 Worksheet Canvas
+// =========================================================================
+function buildSingleSheetMarkup(viewRole, isForExport = false) {
+    const ws = getCurrentWorksheet();
+    const isA = viewRole === "A";
+    const isB = viewRole === "B";
+    const isKey = viewRole === "KEY";
+
+    const badgeCls = isA ? "bg-[#1E7E68] text-white" : (isB ? "bg-[#D96B43] text-white" : "bg-rose-700 text-white");
+    const borderCls = isA ? "border-[#1E7E68]" : (isB ? "border-[#D96B43]" : "border-rose-700");
+    const roleLabel = isA ? "學生 A 卷" : (isB ? "學生 B 卷" : "教師解答卷");
+    const editAttr = isForExport ? "" : `contenteditable="true"`;
+
+    const metaTags = [];
+    if (ws.textbookName) metaTags.push(`<span class="bg-stone-100 text-stone-700 border border-stone-200 px-2 py-0.5 rounded-md text-[11px] font-bold">📖 ${escapeHtml(ws.textbookName)}</span>`);
+    if (ws.scopeText) metaTags.push(`<span class="bg-emerald-50 text-[#1E7E68] border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] font-bold">🔢 ${escapeHtml(ws.scopeText)}</span>`);
+    if (ws.level) metaTags.push(`<span class="bg-orange-50 text-[#D96B43] border border-orange-200 px-2 py-0.5 rounded-md text-[11px] font-bold">🎯 ${escapeHtml(ws.level)}</span>`);
+    const metaBarHtml = metaTags.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${metaTags.join("")}</div>` : "";
+
+    const activitiesHtml = ws.activities.map((act, actIdx) => {
+        const dotColor = actIdx % 2 === 0 ? "bg-[#1E7E68]" : "bg-[#D96B43]";
+        const headBg = actIdx % 2 === 0 ? "bg-[#edf5f2] text-[#1E7E68]" : "bg-[#fdf2ee] text-[#D96B43]";
+
+        const thHtml = act.headers.map((h, hIdx) =>
+            `<th class="border border-stone-300 px-3 py-2 text-xs sm:text-sm font-black text-center">
+                <span ${editAttr} onblur="syncHeaderText(${actIdx}, ${hIdx}, this.textContent)">${escapeHtml(h)}</span>
+            </th>`
+        ).join("") + (!isForExport ? `<th class="no-print border border-stone-300 px-1.5 py-2 w-8 text-[10px] text-stone-400">刪</th>` : "");
+
+        const rowsHtml = act.rows.map((row, rIdx) => {
+            const cellsHtml = row.cells.map((cell, cIdx) => {
+                const isFirstCol = cIdx === 0;
+                const roleBadgeText = cell.role === "A" ? "A寫 / B看" : (cell.role === "B" ? "B寫 / A看" : "共用提示");
+                const roleBadgeStyle = cell.role === "A"
+                    ? "bg-emerald-100 text-[#1E7E68] border-emerald-300"
+                    : (cell.role === "B" ? "bg-orange-100 text-[#D96B43] border-orange-300" : "bg-stone-100 text-stone-600 border-stone-300");
+
+                const controlBar = !isForExport
+                    ? `<div class="no-print mb-1 flex justify-end">
+                        <button type="button" onclick="cycleCellRole(${actIdx}, ${rIdx}, ${cIdx})" title="點擊切換：A寫/B看 ⇄ B寫/A看 ⇄ 共用提示" class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${roleBadgeStyle} cursor-pointer">
+                            ${roleBadgeText}
+                        </button>
+                       </div>`
+                    : "";
+
+                if (isKey) {
+                    if (cell.role === "A" || cell.role === "B") {
+                        const ansTag = cell.role === "A" ? "A寫" : "B寫";
+                        const ansTagBg = cell.role === "A" ? "bg-[#1E7E68]" : "bg-[#D96B43]";
+                        return `<td class="border border-stone-300 px-3 py-2.5 text-xs sm:text-sm text-rose-700 font-bold bg-rose-50/40 leading-relaxed">
+                            ${controlBar}
+                            <span class="inline-block text-[10px] ${ansTagBg} text-white px-1.5 py-0.5 rounded mr-1">${ansTag}</span>
+                            <span ${editAttr} onblur="syncCellText(${actIdx}, ${rIdx}, ${cIdx}, this.textContent)">${escapeHtml(cell.text)}</span>
+                        </td>`;
+                    }
+                    return `<td class="border border-stone-300 px-3 py-2.5 text-xs sm:text-sm ${isFirstCol ? 'font-black bg-stone-50 text-center' : 'text-stone-700'} leading-relaxed">
+                        ${controlBar}
+                        <span ${editAttr} onblur="syncCellText(${actIdx}, ${rIdx}, ${cIdx}, this.textContent)">${escapeHtml(cell.text)}</span>
+                    </td>`;
+                }
+
+                const isBlank = (isA && cell.role === "A") || (isB && cell.role === "B");
+                if (isBlank) {
+                    return `<td class="border border-stone-300 px-3.5 py-4 align-bottom bg-stone-50/30">
+                        ${controlBar}
+                        <div class="border-b-2 border-dashed border-stone-300 w-full h-6"></div>
+                    </td>`;
+                }
+
+                return `<td class="border border-stone-300 px-3 py-2.5 text-xs sm:text-sm ${isFirstCol ? 'font-black bg-stone-50 text-stone-900 text-center' : 'text-stone-800'} leading-relaxed">
+                    ${controlBar}
+                    <span ${editAttr} onblur="syncCellText(${actIdx}, ${rIdx}, ${cIdx}, this.textContent)">${escapeHtml(cell.text)}</span>
+                </td>`;
+            }).join("");
+
+            const delCol = !isForExport
+                ? `<td class="no-print border border-stone-300 px-1 py-2 text-center">
+                    <button type="button" onclick="deleteRowFromActivity(${actIdx}, ${rIdx})" title="刪除此列" class="text-xs text-stone-400 hover:text-rose-600 font-bold cursor-pointer">✕</button>
+                   </td>`
+                : "";
+
+            return `<tr>${cellsHtml}${delCol}</tr>`;
+        }).join("");
+
+        return `
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-5 rounded-full ${dotColor}"></span>
+                        <h3 ${editAttr} onblur="syncActivityTitle(${actIdx}, this.textContent)" class="text-sm sm:text-base font-black text-stone-900">${escapeHtml(act.title)}</h3>
+                    </div>
+                    <div class="text-xs bg-[#F6F8F7] border border-stone-200 rounded-xl px-3 py-1 text-stone-700">
+                        <span class="font-black text-[#1E7E68]">問：</span><span ${editAttr} onblur="syncQaText(${actIdx}, 'q', this.textContent)">${escapeHtml(act.qa.q)}</span>
+                        <span class="mx-1.5 text-stone-300">|</span>
+                        <span class="font-black text-[#D96B43]">答：</span><span ${editAttr} onblur="syncQaText(${actIdx}, 'a', this.textContent)">${escapeHtml(act.qa.a)}</span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse border border-stone-300">
+                        <thead>
+                            <tr class="${headBg}">${thHtml}</tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+
+                ${!isForExport ? `
+                <div class="no-print flex justify-end">
+                    <button type="button" onclick="addRowToActivity(${actIdx})" class="text-[11px] font-bold text-[#1E7E68] hover:text-[#155a4a] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                        + 新增一列
+                    </button>
+                </div>` : ""}
+            </div>
+        `;
+    }).join("");
+
+    return `
+        <article class="a4-sheet bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-5">
+            <!-- Worksheet Header -->
+            <div class="pb-3 border-b-2 ${borderCls} flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="${badgeCls} text-xs sm:text-sm font-black px-3.5 py-1 rounded-xl">${roleLabel}</span>
+                        <h2 ${editAttr} onblur="syncWorksheetTitle(this.textContent)" class="text-base sm:text-lg font-black text-stone-900">${escapeHtml(ws.lessonTitle)}</h2>
+                    </div>
+                    ${metaBarHtml}
+                </div>
+                <div class="text-xs sm:text-sm font-medium text-stone-700 pt-1">
+                    姓名：________________　日期：____ / ____
+                </div>
+            </div>
+
+            <!-- Activities -->
+            ${activitiesHtml}
+
+            <!-- Bottom Oral Prompt -->
+            <div class="pt-1 flex items-center justify-between text-xs sm:text-sm font-bold text-stone-700">
+                <div class="bg-[#F6F8F7] border border-stone-200 px-3.5 py-2 rounded-xl">
+                    <span>💬 </span>
+                    <span ${editAttr} onblur="syncBottomPrompt(this.textContent)">${escapeHtml(ws.bottomPrompt)}</span>
+                </div>
+                <span class="text-xs text-stone-400 font-medium">${roleLabel}</span>
+            </div>
+        </article>
+    `;
+}
+
+function renderWorksheetCanvas() {
+    const canvas = document.getElementById("worksheetCanvas");
+    if (!canvas) return;
+
+    if (currentViewMode === "BOTH") {
+        canvas.innerHTML = `
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                ${buildSingleSheetMarkup("A", false)}
+                ${buildSingleSheetMarkup("B", false)}
+            </div>
+        `;
+    } else {
+        canvas.innerHTML = buildSingleSheetMarkup(currentViewMode, false);
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+// =========================================================================
+// 3-Track Download Center & Print
+// =========================================================================
+function buildStandalonePrintableHtml() {
+    const ws = getCurrentWorksheet();
+    const sheetA = buildSingleSheetMarkup("A", true);
+    const sheetB = buildSingleSheetMarkup("B", true);
+
+    return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(ws.lessonTitle)} — information gap資訊差工作單 (A/B雙頁)</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: #F6F8F7; padding: 20px; }
+  .sheet-wrap { max-width: 880px; margin: 0 auto 24px auto; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .no-print { display: none !important; }
+    .sheet-wrap { max-width: none; margin: 0; page-break-after: always; break-after: page; }
+    .sheet-wrap:last-child { page-break-after: auto; break-after: auto; }
+    .a4-sheet { box-shadow: none !important; border: 1.5px solid #94a3b8 !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print" style="max-width:880px;margin:0 auto 14px auto;background:#1E7E68;color:#fff;padding:12px 18px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:14px;font-weight:bold;">${escapeHtml(ws.lessonTitle)}（第 1 頁：學生 A 卷 ／ 第 2 頁：學生 B 卷）</span>
+    <button onclick="window.print()" style="background:#D96B43;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">🖨️ 列印 A4 雙頁</button>
+  </div>
+  <div class="sheet-wrap">${sheetA}</div>
+  <div class="sheet-wrap">${sheetB}</div>
+</body>
+</html>`;
+}
+
+function openDownloadModal() {
+    const ws = getCurrentWorksheet();
+    const standaloneHtml = buildStandalonePrintableHtml();
+    const safeTitle = ws.lessonTitle.replace(/[\\/:*?"<>|\s]+/g, "_");
+    const filename = `information_gap_${safeTitle}_AB工作單.html`;
+    const dataUri = "data:text/html;charset=utf-8," + encodeURIComponent(standaloneHtml);
+
+    const link = document.getElementById("modalDirectDownloadLink");
+    link.href = dataUri;
+    link.download = filename;
+
+    const rawBox = document.getElementById("rawHtmlExportBox");
+    if (rawBox) rawBox.value = standaloneHtml;
+
+    document.getElementById("downloadModal").classList.remove("hidden");
+}
+
+function closeDownloadModal() {
+    document.getElementById("downloadModal").classList.add("hidden");
+}
+
+function copyRawHtmlBox() {
+    try {
+        const rawBox = document.getElementById("rawHtmlExportBox");
+        rawBox.select();
+        document.execCommand("copy");
+        showToast("已複製完整 HTML 原始碼！貼入電腦記事本存成「工作單.html」即可開啟列印。", "✅");
+    } catch (e) {
+        showToast("請全選下方文字框並按 Ctrl+C 複製。", "💡");
+    }
+}
+
+function copyRichWordTable() {
+    try {
+        const ws = getCurrentWorksheet();
+        const metaLine = [ws.textbookName, ws.scopeText, ws.level].filter(Boolean).join(" ｜ ");
+        const buildWordSheet = (role) => {
+            const isA = role === "A";
+            const label = isA ? "學生 A 卷" : "學生 B 卷";
+            const actsHtml = ws.activities.map(act => {
+                const ths = act.headers.map(h =>
+                    `<th style="border:1px solid #666;padding:6px 10px;background:#edf5f2;font-weight:bold;">${escapeHtml(h)}</th>`
+                ).join("");
+                const trs = act.rows.map(r => {
+                    const tds = r.cells.map((c, idx) => {
+                        const blank = (isA && c.role === "A") || (!isA && c.role === "B");
+                        const content = blank ? "<br>____________________" : escapeHtml(c.text);
+                        return `<td style="border:1px solid #666;padding:8px 10px;${idx === 0 ? 'font-weight:bold;background:#f8fafc;text-align:center;' : ''}">${content}</td>`;
+                    }).join("");
+                    return `<tr>${tds}</tr>`;
+                }).join("");
+                return `
+                    <p style="font-weight:bold;font-size:13pt;margin:12px 0 4px 0;">${escapeHtml(act.title)}</p>
+                    <p style="font-size:10.5pt;color:#333;margin:0 0 6px 0;">問：${escapeHtml(act.qa.q)} ／ 答：${escapeHtml(act.qa.a)}</p>
+                    <table style="width:100%;border-collapse:collapse;font-size:11pt;">
+                        <thead><tr>${ths}</tr></thead>
+                        <tbody>${trs}</tbody>
+                    </table>
+                `;
+            }).join("");
+
+            return `
+                <div style="font-family:'Microsoft JhengHei',sans-serif;">
+                    <h2 style="margin:0 0 4px 0;">【${label}】${escapeHtml(ws.lessonTitle)}</h2>
+                    ${metaLine ? `<p style="margin:0 0 6px 0;font-size:10pt;color:#555;">${escapeHtml(metaLine)}</p>` : ""}
+                    <p style="margin:0 0 10px 0;">姓名：________________　日期：____ / ____</p>
+                    ${actsHtml}
+                    <p style="margin:12px 0 0 0;font-weight:bold;">💬 ${escapeHtml(ws.bottomPrompt)}</p>
+                </div>
+            `;
+        };
+
+        const richContainer = document.createElement("div");
+        richContainer.style.position = "fixed";
+        richContainer.style.left = "-9999px";
+        richContainer.innerHTML = `${buildWordSheet("A")}<br><hr><br>${buildWordSheet("B")}`;
+        document.body.appendChild(richContainer);
+
+        const range = document.createRange();
+        range.selectNodeContents(richContainer);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand("copy");
+        selection.removeAllRanges();
+        document.body.removeChild(richContainer);
+
+        showToast("已複製 Word 專用格式化表格！請打開 Word 或 Google 文件按 Ctrl+V（Cmd+V）貼上。", "📄");
+    } catch (e) {
+        showToast("複製失敗，請改用軌道一下載 HTML 檔案。", "⚠️");
+    }
+}
+
+function triggerPrintAB() {
+    const printBox = document.getElementById("printContainer");
+    printBox.innerHTML = buildSingleSheetMarkup("A", true) + buildSingleSheetMarkup("B", true);
+    showToast("正在開啟 A4 雙頁列印視窗（第 1 頁：學生 A 卷 ／ 第 2 頁：學生 B 卷）...", "🖨️");
+    setTimeout(() => {
+        try {
+            window.print();
+        } catch (e) {}
+    }, 250);
+}
+
+document.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>

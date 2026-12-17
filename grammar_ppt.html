@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通用華語語法點簡報提示詞生成器｜全教材適用・嚴格防超綱</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入思源黑體與 Inter 字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                        mono: ['"Consolas"', '"Monaco"', '"Noto Sans TC"', 'monospace'],
+                    },
+                    colors: {
+                        indigoBrand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        },
+                        tealBrand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                        },
+                        warmPaper: {
+                            50: '#fcfbf9',
+                            100: '#f6f3ee',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4338ca; }
+        #addCardBtn {
+            position: relative;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen p-3 sm:p-5 overflow-x-hidden">
+
+<div class="max-w-7xl mx-auto">
+    <!-- 頂部教師工作台標頭（溫暖專業靛藍與青色系） -->
+    <header class="bg-gradient-to-r from-indigoBrand-900 via-indigoBrand-800 to-tealBrand-700 text-white rounded-2xl p-5 sm:p-6 mb-5 shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-wide">🎓 通用華語語法點簡報提示詞生成器</h1>
+                <span class="bg-white/20 border border-white/30 text-xs font-bold px-3 py-1 rounded-full">全教材通用・教師自由輸入・嚴格防超綱</span>
+            </div>
+            <p class="text-indigo-100 text-xs sm:text-sm mt-1.5">
+                不綁定任何特定課本或課次｜內建 TBCL／CEFR 防超綱鎖定｜自動計算單點分配分鐘數與簡報總頁數
+            </p>
+        </div>
+
+        <!-- 頂部功能按鈕：檢視原版缺點與改進 + 教學情境快速預設 -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleAuditModal()" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                <span>🔍</span>
+                <span>檢視原版缺點與本次改進</span>
+            </button>
+            <button type="button" onclick="applyQuickScenario('gamma50')" class="bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                ⚡ 50m 標準課 (Gamma)
+            </button>
+            <button type="button" onclick="applyQuickScenario('ppt25')" class="bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                ⏱️ 25m 精講 (PPT)
+            </button>
+        </div>
+    </header>
+
+    <!-- 雙欄主工作區 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ========================================================= -->
+        <!-- 左側控制面板（6 欄）：清晰三步驟分類 + 進階教學巧思折疊區 -->
+        <!-- ========================================================= -->
+        <div class="lg:col-span-6 space-y-5 min-w-0">
+
+            <!-- ******************************************************* -->
+            <!-- 步驟 1：程度基準與「嚴格防超綱」控制區 -->
+            <!-- ******************************************************* -->
+            <section class="bg-warmPaper-50 rounded-2xl p-5 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-indigoBrand-100">
+                    <h2 class="text-base sm:text-lg font-bold text-indigoBrand-900 flex items-center gap-2">
+                        <span class="bg-indigoBrand-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">1</span>
+                        <span>程度基準與防超綱詞彙鎖定</span>
+                    </h2>
+                    <span class="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                        🛡️ i+1 防超綱鐵律啟用中
+                    </span>
+                </div>
+
+                <!-- 學生程度基準線（TBCL / CEFR） + 教材/課次備註 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-7">
+                        <label for="proficiencySelect" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                            📊 學生能力程度上限（防超綱基準線）*：
+                        </label>
+                        <select id="proficiencySelect" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:border-indigoBrand-600 focus:ring-2 focus:ring-indigoBrand-200 outline-none transition">
+                            <option value="TBCL 1 級 / CEFR A1（基礎入門：僅限最基礎日常高頻詞彙，約 500 詞內）">TBCL 1 級 / CEFR A1（基礎入門）</option>
+                            <option value="TBCL 2 級 / CEFR A2（初級進階：僅限基礎生活對話詞彙，約 1,000 詞內）">TBCL 2 級 / CEFR A2（初級進階）</option>
+                            <option value="TBCL 3 級 / CEFR A2+（初級銜接中級：可用常見生活與校園詞彙，約 1,800 詞內）">TBCL 3 級 / CEFR A2+（初級銜接）</option>
+                            <option value="TBCL 4 級 / CEFR B1（中級基礎：可用日常討論與社會生活詞彙，約 3,000 詞內，禁用冷僻成語）" selected>TBCL 4 級 / CEFR B1（中級基礎）</option>
+                            <option value="TBCL 5 級 / CEFR B2（中高級：可用新聞評論與抽象觀點詞彙，約 5,000 詞內）">TBCL 5 級 / CEFR B2（中高級）</option>
+                            <option value="TBCL 6–7 級 / CEFR C1–C2（高級：可用專業學術與書面語彙）">TBCL 6–7 級 / CEFR C1–C2（高級）</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label for="courseNoteInput" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                            📚 自訂教材 / 單元備註（選填）：
+                        </label>
+                        <input type="text" id="courseNoteInput" value="" oninput="autoGenerate()" placeholder="例：自編商務教材 L3 / 時代華語二 L5" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-indigoBrand-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- 獨立顯眼的防超綱詞彙控制框 -->
+                <div class="p-3.5 rounded-xl bg-indigoBrand-50/70 border border-indigoBrand-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-indigoBrand-900 cursor-pointer">
+                            <input type="checkbox" id="strictVocabLock" checked onchange="autoGenerate()" class="w-4 h-4 accent-indigoBrand-700 rounded">
+                            <span>嚴格鎖定該級數基礎高頻詞彙（禁止出現超綱生字與成語）</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label for="learnedVocabInput" class="block text-xs font-bold text-slate-700 mb-1">
+                            📝 貼上本課已學詞彙表或指定復現詞彙（選填，留白則由 AI 依上述等級自動控詞）：
+                        </label>
+                        <textarea id="learnedVocabInput" rows="2" oninput="autoGenerate()" placeholder="例如：熬夜、考試、報告、壓力、打折、發票、退換、潮濕、除濕機（用頓號或逗號隔開，AI 將優先融入例句並避免使用未學難詞）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 leading-relaxed focus:border-indigoBrand-600 outline-none resize-y"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ******************************************************* -->
+            <!-- 步驟 2：教師自由輸入語法點與教學細節（支援多張卡片 + 通用模板庫） -->
+            <!-- ******************************************************* -->
+            <section class="bg-warmPaper-50 rounded-2xl p-5 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-indigoBrand-100">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-indigoBrand-900 flex items-center gap-2">
+                            <span class="bg-indigoBrand-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">2</span>
+                            <span>教師自訂語法點與教學細節</span>
+                        </h2>
+                        <!-- 卡片總數徽章 -->
+                        <span id="cardCountBadge" class="text-[11px] font-bold bg-indigoBrand-100 text-indigoBrand-800 border border-indigoBrand-200 px-2.5 py-0.5 rounded-full">
+                            共 1 張
+                        </span>
+                    </div>
+                    <button type="button" id="addCardBtn" onclick="handleAddCardClick()" class="bg-tealBrand-600 hover:bg-tealBrand-700 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer select-none">
+                        ＋ 新增語法點卡片
+                    </button>
+                </div>
+
+                <!-- 常見華語語法結構快速模板庫（通用結構參考，不綁定任何特定教材） -->
+                <div class="p-3 rounded-xl bg-tealBrand-50/70 border border-tealBrand-200">
+                    <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                        <span class="text-xs font-bold text-tealBrand-800">🧩 常見華語語法結構快速模板庫（點擊一鍵帶入通用架構，可直接修改）：</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="insertTemplate('directional')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            趨向補語 (V下去/V起來)
+                        </button>
+                        <button type="button" onclick="insertTemplate('potential')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            可能補語 (V得了/V不了)
+                        </button>
+                        <button type="button" onclick="insertTemplate('ba')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            把字句 (把A換成/放到B)
+                        </button>
+                        <button type="button" onclick="insertTemplate('conditional')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            條件連詞 (只要…就 / 不管…都)
+                        </button>
+                        <button type="button" onclick="insertTemplate('resultative')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            結果補語 (V完/V好/V到)
+                        </button>
+                        <button type="button" onclick="insertTemplate('progressive')" class="text-[11px] font-semibold bg-white hover:bg-tealBrand-100 border border-tealBrand-300 text-tealBrand-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            程度遞進 (越來越 / 越…越…)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 語法點卡片列表容器 -->
+                <div id="grammarCardsContainer" class="space-y-3.5">
+                    <!-- 由 JS 動態渲染語法點卡片 -->
+                </div>
+            </section>
+
+            <!-- ******************************************************* -->
+            <!-- 步驟 3：課堂參數、簡報格式與自動節奏分配 -->
+            <!-- ******************************************************* -->
+            <section class="bg-warmPaper-50 rounded-2xl p-5 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-indigoBrand-100">
+                    <h2 class="text-base sm:text-lg font-bold text-indigoBrand-900 flex items-center gap-2">
+                        <span class="bg-indigoBrand-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">3</span>
+                        <span>課堂參數、簡報格式與自動時數試算</span>
+                    </h2>
+                    <!-- 即時節奏與總頁數試算徽章 -->
+                    <span id="pacingSummaryBadge" class="text-[11px] font-bold bg-indigoBrand-100 text-indigoBrand-900 px-2.5 py-1 rounded-lg">
+                        ⏱️ 1 個語法點｜約 50 分鐘／點｜預計 7 頁
+                    </span>
+                </div>
+
+                <!-- 授課總分鐘數（數字框，供自動計算每個語法點分配時間） + 班級人數 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-4">
+                        <label for="totalMinutesInput" class="block text-xs font-bold text-slate-700 mb-1">
+                            ⏱️ 總授課分鐘數 *：
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="totalMinutesInput" value="50" min="5" max="300" step="5" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-indigoBrand-600 outline-none">
+                            <span class="absolute right-3 top-2 text-xs text-slate-400 font-semibold">分鐘</span>
+                        </div>
+                    </div>
+                    <div class="sm:col-span-8">
+                        <label for="classSizeInput" class="block text-xs font-bold text-slate-700 mb-1">
+                            👥 班級人數與互動型態（可自由修改）：
+                        </label>
+                        <input type="text" id="classSizeInput" value="8人小班（適合兩兩配對練習與輪流開口造句）" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-indigoBrand-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- 媒介語與繁簡體 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-8">
+                        <label for="langSupportInput" class="block text-xs font-bold text-slate-700 mb-1">
+                            🌐 教學媒介語與標音輔助：
+                        </label>
+                        <input type="text" id="langSupportInput" value="全中文沉浸式教學（僅在生難詞處加註漢語拼音，不使用外語翻譯）" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-indigoBrand-600 outline-none">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label for="scriptPref" class="block text-xs font-bold text-slate-700 mb-1">
+                            🔤 繁簡體偏好：
+                        </label>
+                        <select id="scriptPref" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigoBrand-600 outline-none">
+                            <option value="繁體中文（台灣華語教學標準用語）" selected>繁體中文</option>
+                            <option value="簡體中文">簡體中文</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 通用生活情境主角設定（不綁定任何課本人物） -->
+                <div>
+                    <label for="personaInput" class="block text-xs font-bold text-slate-700 mb-1">
+                        🎭 簡報情境人物設定（選填，預設為通用台灣／國際生活情境，可自訂名字）：
+                    </label>
+                    <input type="text" id="personaInput" value="通用台灣日常與校園生活人物（如：外籍留學生大衛、台灣同學小美、上班族林先生，情境自然貼近生活）" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-indigoBrand-600 outline-none">
+                </div>
+
+                <!-- 目標簡報格式 + 版面密度 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="fileFormat" class="block text-xs font-bold text-slate-700 mb-1">📄 目標簡報輸出格式：</label>
+                        <select id="fileFormat" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigoBrand-600 outline-none">
+                            <option value="Gamma.app 專用格式（含 --- 分頁符號與卡片排版指令，貼入即可一鍵生成簡報）" selected>Gamma.app 一鍵生成（含 --- 分頁）</option>
+                            <option value="PowerPoint (.pptx) 逐頁大綱與講者備忘錄（方便複製進 PPT 或搭配 Copilot）">PowerPoint (.pptx) 逐頁大綱與講稿</option>
+                            <option value="Canva 簡報（Docs to Deck 格式，條列精簡視覺卡片重點與配圖提示詞）">Canva 簡報（Docs to Deck 視覺卡片）</option>
+                            <option value="Google Slides 互動白板版面配置（預留學生書寫與配對空白區）">Google Slides 互動白板版面</option>
+                            <option value="Python (python-pptx) 完整可執行程式碼（執行後直接輸出 .pptx 實體檔案）">Python (python-pptx) 自動產檔程式碼</option>
+                            <option value="單頁互動式 HTML 網頁簡報（可用瀏覽器直接全螢幕投影教學）">HTML 網頁投影簡報程式碼</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="slideDensity" class="block text-xs font-bold text-slate-700 mb-1">🎨 版面資訊密度：</label>
+                        <select id="slideDensity" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-indigoBrand-600 outline-none">
+                            <option value="投影友善版（每頁不超過 60 字、大字體重點色塊，詳細講解全放講者備忘錄）" selected>投影友善版（每頁≤60字 + 詳細講稿）</option>
+                            <option value="自學講義兼用版（每頁包含完整規則說明、例句與練習，課後可轉 PDF 發給學生）">自學講義兼用版（課後可轉 PDF 發給學生）</option>
+                            <option value="視覺圖像引導版（每頁提供寫實配圖 Prompt 建議，減少文字依賴）">視覺圖像引導版（附寫實配圖提示詞）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ******************************************************* -->
+                <!-- 進階教學巧思折疊區（預設展開，分類清楚：老師好教 × 學生好學） -->
+                <!-- ******************************************************* -->
+                <details open class="pt-2 border-t border-slate-200">
+                    <summary class="text-xs sm:text-sm font-bold text-indigoBrand-900 cursor-pointer select-none flex items-center justify-between py-1">
+                        <span>✨ 進階雙重視角教學巧思（老師好教 × 學生好學）</span>
+                        <span class="text-[11px] font-normal text-slate-500">點擊可收合／展開</span>
+                    </summary>
+
+                    <div class="mt-3 space-y-3">
+                        <!-- 老師好教 -->
+                        <div>
+                            <div class="text-xs font-bold text-indigoBrand-800 mb-1.5">🧑‍🏫 老師好教（課堂引導與時間控管）：</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigoBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optDeductive" checked onchange="autoGenerate()" class="mt-0.5 accent-indigoBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">誘導式情境導入 (Guided Discovery)</div>
+                                        <div class="text-slate-500">先給生活對話觀察規律，再揭曉公式</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigoBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optCCQ" checked onchange="autoGenerate()" class="mt-0.5 accent-indigoBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">CCQ 概念查核問句設計</div>
+                                        <div class="text-slate-500">附 2 題是非/二選一快問，確認真懂語意</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigoBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optErrorAnalysis" checked onchange="autoGenerate()" class="mt-0.5 accent-indigoBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-rose-700">偏誤診所互動頁（❌ vs ⭕）</div>
+                                        <div class="text-slate-500">把常見錯誤做成「大家來找碴」搶答頁</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigoBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optTiming" checked onchange="autoGenerate()" class="mt-0.5 accent-indigoBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">精準分鐘數 ＆ 動畫逐行提示</div>
+                                        <div class="text-slate-500">標註每頁分鐘數與點擊動畫出現順序</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 學生好學 -->
+                        <div>
+                            <div class="text-xs font-bold text-tealBrand-800 mb-1.5">🎒 學生好學（降低焦慮與視覺鷹架）：</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-tealBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optScaffold" checked onchange="autoGenerate()" class="mt-0.5 accent-tealBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">鷹架式階梯練習（機械→引導→自由）</div>
+                                        <div class="text-slate-500">從替換詞語到看圖完成對話，循序漸進</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-tealBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optColorCode" checked onchange="autoGenerate()" class="mt-0.5 accent-tealBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">句型成分視覺色塊標記</div>
+                                        <div class="text-slate-500">用顏色區分【主語 / 語法核心 / 補語】</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-tealBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optTakeawayCard" checked onchange="autoGenerate()" class="mt-0.5 accent-tealBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-tealBrand-800">一頁式複習小抄 + 交際任務卡</div>
+                                        <div class="text-slate-500">附「手機截圖複習卡」與生活交際任務</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-tealBrand-50/40 cursor-pointer transition">
+                                    <input type="checkbox" id="optNoJargon" checked onchange="autoGenerate()" class="mt-0.5 accent-tealBrand-600">
+                                    <div class="text-xs">
+                                        <div class="font-bold text-slate-800">去艱澀語言學術語化</div>
+                                        <div class="text-slate-500">學生頁面用白話公式，術語僅放教師備忘錄</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 右側：即時生成與自由微調工作區（6 欄，桌面版黏性固定） -->
+        <!-- ========================================================= -->
+        <div class="lg:col-span-6 lg:sticky lg:top-4 min-w-0">
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-indigoBrand-50">
+                    <h2 class="text-base sm:text-lg font-bold text-indigoBrand-900 flex items-center gap-2">
+                        <span class="bg-indigoBrand-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">4</span>
+                        <span>即時生成結果與自由微調工作區</span>
+                    </h2>
+                    <span id="editStatus" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                        ● 自動同步最新設定
+                    </span>
+                </div>
+
+                <!-- 動作工具列 -->
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="forceRegenerate()" class="flex-1 min-w-[140px] bg-indigoBrand-700 hover:bg-indigoBrand-800 active:scale-95 text-white text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        🔄 依左側設定重新生成
+                    </button>
+                    <button type="button" onclick="copyPrompt()" class="flex-1 min-w-[130px] bg-tealBrand-600 hover:bg-tealBrand-700 active:scale-95 text-white text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        📋 一鍵複製提示詞
+                    </button>
+                    <button type="button" onclick="downloadFile('txt')" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        💾 .txt
+                    </button>
+                    <button type="button" onclick="downloadFile('md')" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        📝 .md
+                    </button>
+                </div>
+
+                <!-- 編輯提示列 -->
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-600">
+                    <span>✏️ <strong>提示詞可直接點擊下方文字框自由修改</strong>（手動微調後會自動鎖定覆蓋）</span>
+                    <span id="charCount" class="font-mono font-bold text-indigoBrand-700">0 字</span>
+                </div>
+
+                <!-- 主提示詞編輯區 -->
+                <textarea id="promptEditor" oninput="onManualEdit()" class="w-full h-[540px] sm:h-[600px] p-4 rounded-xl border-2 border-slate-300 focus:border-indigoBrand-600 outline-none font-mono text-xs sm:text-sm leading-relaxed text-slate-900 bg-white resize-y transition" placeholder="提示詞將在此自動生成..."></textarea>
+
+                <!-- 老師臨時補充要求 -->
+                <div class="p-3 bg-indigoBrand-50/50 border border-indigoBrand-200 rounded-xl">
+                    <label for="extraInstruction" class="block text-xs sm:text-sm font-bold text-indigoBrand-950 mb-1.5">
+                        🎯 老師臨時補充要求 <span class="font-normal text-xs text-slate-500">（輸入後自動附加至提示詞最末端）</span>：
+                    </label>
+                    <input type="text" id="extraInstruction" oninput="autoGenerate()" placeholder="例如：請多設計兩題分組搶答練習、語氣要活潑親切、每頁例句附英語對照..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm focus:border-indigoBrand-600 outline-none">
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- 彈窗：檢視原版缺點與本次架構改進清單 -->
+<!-- ========================================================= -->
+<div id="auditModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+        <div class="p-4 sm:p-5 bg-gradient-to-r from-indigoBrand-900 to-tealBrand-800 text-white flex items-center justify-between">
+            <div>
+                <h3 class="text-base sm:text-lg font-bold">🔍 原版缺點檢視與本次全面改進說明</h3>
+                <p class="text-xs text-indigo-100 mt-0.5">從「單一課本限定版」升級為「全教材通用＋嚴格防超綱備課工作台」</p>
+            </div>
+            <button type="button" onclick="toggleAuditModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm leading-relaxed">
+            <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                <div class="font-bold text-rose-900 mb-1">1. 教材與課次綁死（痛點） → 改為「全教材通用＋自由輸入」</div>
+                <p class="text-xs text-slate-700"><strong>原版缺點：</strong>下拉選單寫死《當代中文》第三冊 L1–L3，教其他冊別、其他教材（如《時代華語》、《實用視聽華語》）或自編講義時完全無法使用。<br><strong>本次改進：</strong>移除課次下拉限制，提供「教師自訂語法點卡片」與「跨教材通用語法模板庫」（趨向補語、可能補語、把字句等），任何教材都能自由填寫使用。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
+                <div class="font-bold text-amber-900 mb-1">2. 缺乏防超綱機制（痛點） → 新增「TBCL／CEFR 程度鎖定＋已學詞彙表」</div>
+                <p class="text-xs text-slate-700"><strong>原版缺點：</strong>AI 生成簡報時經常擅自加入高難度成語或未學過的複雜句型，造成初級／中級學生閱讀挫折。<br><strong>本次改進：</strong>設立獨立「防超綱控制區」，以 TBCL 1–7 級 / CEFR A1–C2 作為硬性天花板，並支援貼入本課已學詞彙表，在提示詞寫入【嚴格防超綱鐵律】。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-indigoBrand-50/80 border border-indigoBrand-200">
+                <div class="font-bold text-indigoBrand-900 mb-1">3. 缺乏時數與頁數自動試算（痛點） → 新增「智慧節奏與頁數計算引擎」</div>
+                <p class="text-xs text-slate-700"><strong>原版缺點：</strong>不管老師輸入 1 個或 4 個語法點，都沒有自動計算每個語法點該講幾分鐘、整份簡報總共幾頁。<br><strong>本次改進：</strong>輸入總授課分鐘數與語法點數量後，系統即時試算「單點平均分鐘數」與「建議總頁數」，並寫入提示詞控管教學節奏。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-tealBrand-50/80 border border-tealBrand-200">
+                <div class="font-bold text-tealBrand-900 mb-1">4. 角色綁死特定人物、版面雜亂（痛點） → 改為「三步驟清晰分區＋通用生活人物」</div>
+                <p class="text-xs text-slate-700"><strong>原版缺點：</strong>例句人物綁定安德思、羅珊蒂，且左側選項繁多沒有分類折疊。<br><strong>本次改進：</strong>重組為清晰的三步驟流程與進階教學巧思折疊區，人物改為可自由調整的通用台灣／國際生活情境角色，並增加「去艱澀語言學術語化」選項。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 浮動通知 Toast -->
+<div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg opacity-0 translate-y-3 pointer-events-none transition-all duration-200 z-50"></div>
+
+<script>
+    // =========================================================================
+    // 1. 通用華語語法結構快速模板庫（跨教材通用，不綁定任何特定課本）
+    // =========================================================================
+    const GRAMMAR_TEMPLATES = {
+        directional: {
+            name: "趨向補語：V + 下去 / V + 起來",
+            structure: "主語 + V + 下去（動作持續） / 事物 + 感官V + 起來 + Adj（評價）",
+            context: "功課很多、天氣很冷或試穿新衣服時的感受與持續動作",
+            commonError: "❌ 這件外套穿起來我得很舒服。（誤加受詞「我」）\n❌ 如果你繼續努力下去。（「繼續」與「下去」語意重複）\n⭕ 這件外套穿起來很暖和。 / ⭕ 這樣熬夜下去，身體會受不了。",
+            teacherTip: "1. 「V起來」評價事物時，被評價的物品當主語，後面直接接形容詞。\n2. 「V下去」表動作從現在繼續延伸，常搭配「這樣、再」帶出推論結果。"
+        },
+        potential: {
+            name: "可能補語：V + 得了 / V + 不了（或 V + 不下去）",
+            structure: "主語 + V + 得/不 + 了（客觀條件或能力是否允許完成）",
+            context: "下雨天衣服曬不乾、事情太多做不完、太辣吃不了",
+            commonError: "❌ 一直下雨，衣服不能乾了。（客觀條件不允許完成應說「乾不了」）\n❌ 飯太多了，我沒吃得了。（否定直接用「吃不了」，不加「沒」）\n⭕ 空氣太潮濕了，陽台上的衣服總是乾不了。",
+            teacherTip: "將「V不了」（客觀條件或能力無法完成）與「不V」（主觀不想做）做對比練習，避免學生混淆。"
+        },
+        ba: {
+            name: "把字句結果位移：把 + A + 換成 / 放到 + B",
+            structure: "主語 + 把 + 明確事物(A) + V + 成/到/在 + 結果或位置(B)",
+            context: "在銀行換錢、在電信門市換方案、把重要單據收進錢包",
+            commonError: "❌ 我想換台幣成美金。（「換成」不可拆開，賓語需用「把」提前）\n❌ 我把發票放錢包。（「把」字句動詞後面不能光桿，必須帶「到……裡」等結果補語）\n⭕ 請把發票放到錢包裡收好。",
+            teacherTip: "強調「把」字句兩大鐵律：1. 受詞（A）必須是雙方都知道的特定事物；2. 動詞後面必須有處置結果（成、到、好、乾淨等）。"
+        },
+        conditional: {
+            name: "條件連詞：只要……就…… / 不管……都……",
+            structure: "只要 + 充分條件, (主語) + 就 + 結果 / 不管 + 疑問詞或正反選擇, (主語) + 都 + 結果",
+            context: "在台灣便利商店繳費很方便、無論天氣好壞都去運動",
+            commonError: "❌ 不管下雨，我都去上課。（「不管」後缺少「下不下雨」等選擇或疑問詞）\n❌ 只要有時間，所以我去運動。（「只要」不能與「所以」連用）\n⭕ 只要拿著帳單去便利商店，就能輕鬆繳費。",
+            teacherTip: "「只要……就……」強調門檻低、條件容易滿足；「不管……都……」後面一定要接疑問詞（誰、什麼、怎麼）或正反選擇（冷不冷）。"
+        },
+        resultative: {
+            name: "結果補語：V + 完 / V + 好 / V + 到",
+            structure: "主語 + V + 完（結束）/ 好（完成且滿意）/ 到（達成目標） + (了) + O",
+            context: "寫完報告、買好車票、找到理想的工作",
+            commonError: "❌ 我寫了完功課就睡覺。（「了」必須放在結果補語「完」的後面：寫完了功課）\n❌ 我找工作到了。（賓語不能插在動詞與結果補語中間，應說「找到了工作」）\n⭕ 他好不容易才找到一份理想的工作。",
+            teacherTip: "提醒學生「動詞＋結果補語」是一個緊密結合的整體，時態助詞「了、過」和賓語都必須放在整個補語結構的後面。"
+        },
+        progressive: {
+            name: "程度遞進：越來越 + Adj/心理V / 越 A 越 B",
+            structure: "主語 + 越來越 + Adj/VP / 主語 + 越 + V1 + 越 + Adj/V2",
+            context: "來台灣以後中文越來越流利、下午的雨越下越大",
+            commonError: "❌ 他的中文越來越很流利。（「越來越」本身已表程度加深，絕對不能再加「很、非常」）\n❌ 雨越下越大了昨天。（多表持續變化趨勢，不與過去具體時間點連用）\n⭕ 下午的雨越下越大，街上幾乎沒有行人了。",
+            teacherTip: "「越來越＋形容詞」後面絕對不能再加「很、非常、太」等程度副詞，這是各國學習者最高頻的偏誤。"
+        }
+    };
+
+    // =========================================================================
+    // 2. 應用程式狀態管理
+    // =========================================================================
+    let grammarCards = [];
+    let cardIdCounter = 1;
+    let isManuallyEdited = false;
+    let isInitialized = false;
+    let toastTimer = null;
+    let lastAddTriggerTime = 0;
+
+    // 雙保險點擊處理（防止 onclick 與 addEventListener 在同一次點擊重複觸發）
+    function handleAddCardClick() {
+        const now = Date.now();
+        if (now - lastAddTriggerTime < 250) return;
+        lastAddTriggerTime = now;
+        addGrammarCard(null, true);
+    }
+
+    // 更新卡片總數徽章
+    function updateCardCountBadge() {
+        const badge = document.getElementById("cardCountBadge");
+        if (badge) {
+            badge.textContent = `共 ${grammarCards.length} 張`;
+        }
+    }
+
+    // 捲動並聚焦至指定卡片
+    function focusAndScrollToCard(cardId) {
+        requestAnimationFrame(() => {
+            const cardEl = document.getElementById(`grammar-card-${cardId}`);
+            if (cardEl) {
+                cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                const nameInput = document.getElementById(`grammar-name-${cardId}`);
+                if (nameInput) {
+                    setTimeout(() => nameInput.focus({ preventScroll: true }), 220);
+                }
+            }
+        });
+    }
+
+    // 新增語法點卡片
+    function addGrammarCard(prefill = null, shouldScrollAndNotify = false) {
+        const id = cardIdCounter++;
+        const cardData = {
+            id: id,
+            name: prefill ? prefill.name : "",
+            structure: prefill ? prefill.structure : "",
+            context: prefill ? prefill.context : "",
+            commonError: prefill ? prefill.commonError : "",
+            teacherTip: prefill ? prefill.teacherTip : ""
+        };
+        grammarCards.push(cardData);
+        renderGrammarCards();
+        updateCardCountBadge();
+        autoGenerate();
+
+        if (shouldScrollAndNotify) {
+            focusAndScrollToCard(id);
+            showToast(`✅ 已新增語法點卡片 #${grammarCards.length}！`);
+        }
+        return id;
+    }
+
+    // 從通用模板庫帶入範本
+    function insertTemplate(key) {
+        const tpl = GRAMMAR_TEMPLATES[key];
+        if (!tpl) return;
+        let targetId;
+        // 若第一張卡片是空的，直接填入第一張；否則新增一張
+        if (grammarCards.length === 1 && !grammarCards[0].name.trim() && !grammarCards[0].structure.trim()) {
+            targetId = grammarCards[0].id;
+            grammarCards[0] = {
+                id: targetId,
+                name: tpl.name,
+                structure: tpl.structure,
+                context: tpl.context,
+                commonError: tpl.commonError,
+                teacherTip: tpl.teacherTip
+            };
+            renderGrammarCards();
+            updateCardCountBadge();
+            autoGenerate();
+        } else {
+            targetId = addGrammarCard(tpl, false);
+        }
+        focusAndScrollToCard(targetId);
+        showToast(`🧩 已帶入通用模板：「${tpl.name}」，可自由修改！`);
+    }
+
+    function removeGrammarCard(id) {
+        if (grammarCards.length <= 1) {
+            showToast("⚠️ 至少需保留一張語法點卡片，可直接清空內容改寫");
+            return;
+        }
+        grammarCards = grammarCards.filter(c => c.id !== id);
+        renderGrammarCards();
+        updateCardCountBadge();
+        autoGenerate();
+        showToast(`🗑️ 已刪除卡片，目前共 ${grammarCards.length} 張`);
+    }
+
+    function updateGrammarCardField(id, field, value) {
+        const target = grammarCards.find(c => c.id === id);
+        if (target) {
+            target[field] = value;
+            autoGenerate();
+        }
+    }
+
+    function renderGrammarCards() {
+        const container = document.getElementById("grammarCardsContainer");
+        if (!container) return;
+        container.innerHTML = "";
+
+        grammarCards.forEach((card, index) => {
+            const el = document.createElement("div");
+            el.id = `grammar-card-${card.id}`;
+            el.className = "bg-white border-2 border-slate-200 hover:border-indigoBrand-300 rounded-xl p-4 space-y-3 shadow-sm transition";
+            el.innerHTML = `
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <span class="text-xs font-black text-indigoBrand-800 bg-indigoBrand-50 px-2.5 py-1 rounded-lg">
+                        📌 目標語法點 #${index + 1}
+                    </span>
+                    <button type="button" onclick="removeGrammarCard(${card.id})" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition cursor-pointer">
+                        ✕ 刪除此卡片
+                    </button>
+                </div>
+
+                <!-- 語法點名稱 & 句型公式 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">語法點名稱 *：</label>
+                        <input type="text" id="grammar-name-${card.id}" value="${escapeHtml(card.name)}" oninput="updateGrammarCardField(${card.id}, 'name', this.value)" placeholder="例如：除了……以外，還……" class="w-full rounded-lg border border-slate-300 bg-slate-50/70 focus:bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:border-indigoBrand-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">句型結構公式：</label>
+                        <input type="text" value="${escapeHtml(card.structure)}" oninput="updateGrammarCardField(${card.id}, 'structure', this.value)" placeholder="例如：除了 + A + 以外，主語 + 還 + B" class="w-full rounded-lg border border-slate-300 bg-slate-50/70 focus:bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:border-indigoBrand-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- 課文原句或想呈現的情境 -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">課文原句或生活情境（選填，留白則由 AI 依程度設計）：</label>
+                    <input type="text" value="${escapeHtml(card.context)}" oninput="updateGrammarCardField(${card.id}, 'context', this.value)" placeholder="例：大學生除了上課以外，還可以參加社團、交朋友。" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-indigoBrand-600 outline-none">
+                </div>
+
+                <!-- 常見錯誤 (❌ vs ⭕) & 教學提醒 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-rose-700 mb-1">🩺 學生常見錯誤 (❌ vs ⭕)：</label>
+                        <textarea rows="2" oninput="updateGrammarCardField(${card.id}, 'commonError', this.value)" placeholder="❌ 錯句 → ⭕ 正句（說明學生常犯錯處）" class="w-full rounded-lg border border-rose-200 bg-rose-50/30 focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-rose-500 outline-none resize-y leading-relaxed">${escapeHtml(card.commonError)}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-800 mb-1">💡 教師教學提醒 ＆ 易混淆點：</label>
+                        <textarea rows="2" oninput="updateGrammarCardField(${card.id}, 'teacherTip', this.value)" placeholder="提醒使用限制、語氣或與相似句型的差異..." class="w-full rounded-lg border border-amber-200 bg-amber-50/30 focus:bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-amber-500 outline-none resize-y leading-relaxed">${escapeHtml(card.teacherTip)}</textarea>
+                    </div>
+                </div>
+            `;
+            container.appendChild(el);
+        });
+    }
+
+    // =========================================================================
+    // 3. 教學情境快速預設 & 原版改進彈窗
+    // =========================================================================
+    function applyQuickScenario(type) {
+        if (type === "gamma50") {
+            document.getElementById("totalMinutesInput").value = 50;
+            document.getElementById("fileFormat").value = "Gamma.app 專用格式（含 --- 分頁符號與卡片排版指令，貼入即可一鍵生成簡報）";
+            document.getElementById("slideDensity").value = "投影友善版（每頁不超過 60 字、大字體重點色塊，詳細講解全放講者備忘錄）";
+            showToast("⚡ 已套用：50分鐘標準課 + Gamma 一鍵生成格式");
+        } else if (type === "ppt25") {
+            document.getElementById("totalMinutesInput").value = 25;
+            document.getElementById("fileFormat").value = "PowerPoint (.pptx) 逐頁大綱與講者備忘錄（方便複製進 PPT 或搭配 Copilot）";
+            showToast("⏱️ 已套用：25分鐘精講 + PPT 逐頁腳本格式");
+        }
+        isManuallyEdited = false;
+        generatePrompt();
+    }
+
+    function toggleAuditModal() {
+        const modal = document.getElementById("auditModal");
+        if (modal.classList.contains("hidden")) {
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        } else {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+    }
+
+    // =========================================================================
+    // 4. 核心提示詞生成引擎（含智慧時數試算與嚴格防超綱鐵律）
+    // =========================================================================
+    function autoGenerate() {
+        updatePacingBadge();
+        if (!isManuallyEdited) {
+            generatePrompt();
+        }
+    }
+
+    function forceRegenerate() {
+        isManuallyEdited = false;
+        generatePrompt();
+        showToast("🔄 已根據最新設定重新生成完整提示詞！");
+    }
+
+    function onManualEdit() {
+        isManuallyEdited = true;
+        const badge = document.getElementById("editStatus");
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+        badge.textContent = "✎ 教師已手動微調（鎖定覆蓋）";
+        updateCharCount();
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById("promptEditor").value.length;
+        document.getElementById("charCount").textContent = `${len} 字`;
+    }
+
+    function calculatePacingStats() {
+        const validCards = grammarCards.filter(c => c.name.trim().length > 0);
+        const count = Math.max(1, validCards.length);
+        const totalMin = Math.max(5, parseInt(document.getElementById("totalMinutesInput").value, 10) || 50);
+
+        const optTakeaway = document.getElementById("optTakeawayCard").checked;
+        const optError = document.getElementById("optErrorAnalysis").checked;
+
+        // 每個語法點的核心頁數（導入 + 公式 + 例句CCQ + [偏誤診所] + 階梯練習）
+        const slidesPerPoint = optError ? 5 : 4;
+        const headerFooterSlides = optTakeaway ? 3 : 1; // 首頁 + [壓軸任務頁 + 複習小抄頁]
+        const estimatedSlides = count * slidesPerPoint + headerFooterSlides;
+
+        // 時間分配：預留約 14% 給開場導入與壓軸總結，其餘均分給各語法點
+        const introOutroMin = Math.max(3, Math.round(totalMin * 0.14));
+        const perPointMin = Math.max(3, Math.round((totalMin - introOutroMin) / count));
+
+        return {
+            validCount: validCards.length,
+            displayCount: count,
+            totalMin,
+            perPointMin,
+            introOutroMin,
+            slidesPerPoint,
+            estimatedSlides
+        };
+    }
+
+    function updatePacingBadge() {
+        const stats = calculatePacingStats();
+        document.getElementById("pacingSummaryBadge").textContent =
+            `⏱️ ${stats.displayCount} 個語法點｜約 ${stats.perPointMin} 分鐘／點｜預計 ${stats.estimatedSlides} 頁`;
+    }
+
+    function generatePrompt() {
+        const stats = calculatePacingStats();
+        updatePacingBadge();
+
+        const proficiency = document.getElementById("proficiencySelect").value;
+        const courseNote = document.getElementById("courseNoteInput").value.trim();
+        const strictVocabLock = document.getElementById("strictVocabLock").checked;
+        const learnedVocab = document.getElementById("learnedVocabInput").value.trim();
+
+        const classSizeVal = document.getElementById("classSizeInput").value.trim() || "8人小班";
+        const langSupportVal = document.getElementById("langSupportInput").value.trim() || "全中文沉浸式教學";
+        const scriptPref = document.getElementById("scriptPref").value;
+        const personaVal = document.getElementById("personaInput").value.trim();
+        const fileFormat = document.getElementById("fileFormat").value;
+        const slideDensity = document.getElementById("slideDensity").value;
+
+        const optDeductive = document.getElementById("optDeductive").checked;
+        const optCCQ = document.getElementById("optCCQ").checked;
+        const optErrorAnalysis = document.getElementById("optErrorAnalysis").checked;
+        const optTiming = document.getElementById("optTiming").checked;
+        const optScaffold = document.getElementById("optScaffold").checked;
+        const optColorCode = document.getElementById("optColorCode").checked;
+        const optTakeawayCard = document.getElementById("optTakeawayCard").checked;
+        const optNoJargon = document.getElementById("optNoJargon").checked;
+        const extraInstruction = document.getElementById("extraInstruction").value.trim();
+
+        const courseTitleStr = courseNote ? `【${courseNote}】` : "【自訂華語語法教學單元】";
+
+        let p = `# 角色設定與任務目標\n`;
+        p += `你是一位擁有 15 年第一線教學經驗的對外華語（TCFL）教學專家與教學簡報設計師。請為${courseTitleStr}設計一份同時兼顧「老師好教（備課省力、課堂好掌控）」與「學生好學（降低理解焦慮、有效開口產出）」的語法點教學簡報。\n\n`;
+
+        p += `# 一、 輸出檔案格式與版面規範（請嚴格遵守）\n`;
+        p += `- **目標輸出格式**：${fileFormat}\n`;
+        p += `- **版面資訊密度**：${slideDensity}\n`;
+        p += `- **文字與字體規範**：一律使用【${scriptPref}】，標點符號符合標準華語教學規範。\n`;
+        p += `- **智慧節奏與頁數規劃**：總授課時間為 **${stats.totalMin} 分鐘**（開場與總結約佔 ${stats.introOutroMin} 分鐘，每個語法點平均分配 **${stats.perPointMin} 分鐘**），整份簡報建議控制在 **${stats.estimatedSlides} 頁** 左右。\n\n`;
+
+        p += `# 二、 學生程度基準與【嚴格防超綱鐵律】（最高優先級限制）\n`;
+        p += `- **學生程度上限基準**：【${proficiency}】。\n`;
+        if (strictVocabLock) {
+            p += `- **🛡️ 嚴格防超綱控制（i+1 詞彙過濾）**：\n`;
+            p += `  1. 簡報中所有的**導入對話、例句、練習題與 CCQ 提問，絕對不可出現高於上述程度基準的生難字詞、冷僻成語或未學過的複雜句型**。\n`;
+            p += `  2. 例句主幹必須簡潔清晰，讓學生能把 100% 注意力集中在「目標語法點」本身，而不是被額外的生字干擾。\n`;
+        }
+        if (learnedVocab) {
+            p += `- **本課已學詞彙庫（優先復現詞彙）**：請在例句與練習題中優先融入以下老師指定的已學詞彙，強化記憶：\n  【${learnedVocab}】\n`;
+        }
+        p += `- **班級人數與互動型態**：【${classSizeVal}】。\n`;
+        p += `- **媒介語與標音輔助**：【${langSupportVal}】。\n`;
+        if (personaVal) {
+            p += `- **情境登場人物設定**：【${personaVal}】。\n`;
+        }
+        p += `\n`;
+
+        p += `# 三、 本堂課目標語法點、偏誤診斷與教學細節（共 ${stats.validCount} 個）\n`;
+        if (stats.validCount === 0) {
+            p += `（⚠️ 教師尚未輸入語法點名稱，請在左側「步驟 2」填寫或點選通用模板）\n\n`;
+        } else {
+            let idxNum = 1;
+            grammarCards.forEach(card => {
+                if (!card.name.trim()) return;
+                p += `### ${idxNum++}. 【${card.name.trim()}】\n`;
+                if (card.structure.trim()) p += `- **句型結構公式**：\`${card.structure.trim()}\`\n`;
+                if (card.context.trim()) p += `- **教師指定課文原句／情境**：${card.context.trim()}\n`;
+                if (card.commonError.trim()) p += `- **學生高頻常見錯誤（❌ 錯句 vs. ⭕ 正句）**：\n  ${card.commonError.trim().replace(/\n/g, "\n  ")}\n`;
+                if (card.teacherTip.trim()) p += `- **教師教學提醒 ＆ 易混淆點**：\n  ${card.teacherTip.trim().replace(/\n/g, "\n  ")}\n`;
+                p += `\n`;
+            });
+        }
+
+        p += `# 四、 簡報逐頁結構與「老師好教 × 學生好學」雙重視角設計\n`;
+        p += `請依序產出每一頁投影片的內容（每頁皆須包含：**頁碼與標題**、**投影片畫面文字**、**教師講者備忘錄 Speaker Notes**）：\n`;
+        p += `1. **首頁（Cover & Can-do 學習目標）**：標明單元主題與 2 點具體、學生看得懂的溝通學習目標（Can-do statements）。\n`;
+        p += `2. **每個語法點的完整教學循環（請為上述每個語法點獨立設計 ${stats.slidesPerPoint} 頁，每點總講授時間約 ${stats.perPointMin} 分鐘）**：\n`;
+
+        if (optDeductive) {
+            p += `   - **【Slide A：誘導式情境導入 (Guided Discovery)】** 先呈現貼近真實生活的微對話或生活場景（附寫實配圖建議），設計 2 個引導觀察問題讓學生自己發現句型規律，先不直接公布公式。\n`;
+        } else {
+            p += `   - **【Slide A：情境例句展示】** 呈現包含目標語法點的自然生活對話，標示關鍵結構。\n`;
+        }
+
+        p += `   - **【Slide B：句型結構公式與核心用法】** 呈現清晰直觀的「句型公式」${optColorCode ? "（請明確標註各語法成分的視覺色塊配色建議，例如：[主語 藍色] + [語法核心 紅色] + [補語/結果 綠色]，建立視覺語序感）" : ""}${optNoJargon ? "。**※ 去術語化要求：學生投影畫面僅使用白話公式與具體詞例，艱澀的語言學術語一律移至教師講者備忘錄**" : ""}。\n`;
+
+        if (optCCQ) {
+            p += `   - **【Slide C：階梯式生活例句 ＆ CCQ 概念查核】** 提供 3 句由淺入深、嚴格不超綱的生活例句，並針對核心語義設計 2 題 **CCQ（Concept Checking Questions，不用文法術語的是非/二選一快問）**，協助教師在 30 秒內確認學生真懂語意。\n`;
+        } else {
+            p += `   - **【Slide C：階梯式實用生活例句】** 提供 3 句由簡單到複雜、嚴格不超綱的生活例句。\n`;
+        }
+
+        if (optErrorAnalysis) {
+            p += `   - **【Slide D：外籍生偏誤診所（❌ 錯句 vs. ⭕ 正句大家來找碴）】** 結合上述常見錯誤，設計課堂「找碴改錯」互動頁（先隱藏正確答案，讓學生搶答找出哪裡不自然），並於講者備忘錄附上教師引導話術。\n`;
+        }
+
+        if (optScaffold) {
+            p += `   - **【Slide E：鷹架式階梯操練（機械替換 → 半開放引導 → 自由造句）】** 專為「${classSizeVal}」設計三階段遞進練習（附參考答案，標註為點擊動畫後顯示），降低開口焦慮。\n`;
+        } else {
+            p += `   - **【Slide E：課堂即時練習】** 專為「${classSizeVal}」設計課堂練習題（附參考答案）。\n`;
+        }
+
+        if (optTakeawayCard) {
+            p += `3. **壓軸頁 A：真實生活交際任務（Task-based Role-play）**：設計一個整合本堂課所有語法點的真實生活任務卡（詞彙嚴格不超綱），附上雙人互評檢核表（Checklist）。\n`;
+            p += `4. **壓軸頁 B：學生一頁式複習小抄（Student Takeaway Card）**：整理本堂課所有語法公式、一句話記憶口訣與「避雷提醒」，方便學生下課前用手機拍照存檔複習。\n`;
+        }
+
+        if (optTiming) {
+            p += `\n※ **時間與動畫控管巧思**：請在每一頁投影片標題旁標註【建議講授時間：X 分鐘】，並在講者備忘錄提示哪幾行文字建議設定「點擊動畫逐行出現」，確保總時間精準符合 **${stats.totalMin} 分鐘**。\n`;
+        }
+
+        if (extraInstruction) {
+            p += `\n# 五、 教師額外補充指令\n${extraInstruction}\n`;
+        }
+
+        document.getElementById("promptEditor").value = p;
+        const badge = document.getElementById("editStatus");
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        badge.textContent = "● 自動同步最新設定";
+        updateCharCount();
+    }
+
+    // =========================================================================
+    // 5. 複製提示詞與匯出檔案（支援現代 Clipboard API + execCommand 保底）
+    // =========================================================================
+    async function copyPrompt() {
+        const editor = document.getElementById("promptEditor");
+        const text = editor.value || "";
+        if (!text) return;
+
+        // 優先嘗試現代 Clipboard API
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast("✅ 已複製完整提示詞！可直接貼給 AI 製作簡報");
+                return;
+            } catch (err) {
+                // iFrame 權限阻擋時進入 execCommand 保底機制
+            }
+        }
+
+        // 保底機制：document.execCommand("copy")
+        editor.focus();
+        editor.select();
+        editor.setSelectionRange(0, 999999);
+        try {
+            const ok = document.execCommand("copy");
+            if (ok) {
+                showToast("✅ 已複製完整提示詞！可直接貼給 AI 製作簡報");
+            } else {
+                showToast("請手動按 Ctrl+C（Mac：Cmd+C）複製文字框內全選內容");
+            }
+        } catch (err) {
+            showToast("請手動按 Ctrl+C（Mac：Cmd+C）複製文字框內全選內容");
+        }
+    }
+
+    function downloadFile(ext) {
+        const mimeType = ext === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8";
+        const firstGrammar = grammarCards.find(c => c.name.trim())?.name.trim() || "語法點教學";
+        const safeTitle = firstGrammar.replace(/[\\/:*?"<>|\s]/g, "_").slice(0, 24);
+        const content = document.getElementById("promptEditor").value;
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `華語語法簡報提示詞_${safeTitle}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`💾 已下載 .${ext} 備課檔案！`);
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove("opacity-0", "translate-y-3");
+        toast.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.classList.remove("opacity-100", "translate-y-0");
+            toast.classList.add("opacity-0", "translate-y-3");
+        }, 2600);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    // 頁面 DOM 載入完成後立即初始化（不等待外部 CDN）
+    function initApp() {
+        if (isInitialized) return;
+        isInitialized = true;
+
+        // 雙保險綁定「＋ 新增語法點卡片」按鈕事件
+        const addBtn = document.getElementById("addCardBtn");
+        if (addBtn) {
+            addBtn.addEventListener("click", handleAddCardClick);
+        }
+
+        // 預設載入一張通用語法示範卡片
+        addGrammarCard({
+            name: "除了……以外，還……",
+            structure: "除了 + 已知項目(A) + 以外，主語 + 還/也 + 補充項目(B)",
+            context: "大學生除了上課以外，還可以參加社團、交新朋友。",
+            commonError: "❌ 除了上課，我還打工。（口語可省「以外」，但書面與正式教學建議完整保留「除了……以外」）\n❌ 除了他以外，我還不認識別人。（排除義應說「除了他以外，我都認識」，累加義才用「還」）\n⭕ 週末除了在家休息以外，他還喜歡跟朋友去爬山。",
+            teacherTip: "1. 區分「累加義（除了A以外，還/也B）」與「排除義（除了A以外，都/全B）」，初學階段建議先專注教好「累加義」。\n2. 提醒學生「還/也」必須放在第二個子句的主語後面、動詞前面。"
+        }, false);
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>

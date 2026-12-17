@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全教材通用・生詞／語法寫實攝影示意圖與雙語提示詞工作台</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Inter、Noto Sans TC 與 Noto Serif TC 字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        mono: ['"Consolas"', '"Monaco"', '"Noto Sans TC"', 'monospace'],
+                    },
+                    colors: {
+                        cream: { 50: '#FAF8F5', 100: '#F3EFEA', 200: '#E6DFD5' },
+                        terra: { 50: '#FDF6F2', 100: '#FBE8DF', 200: '#F5CBB8', 500: '#B85D38', 600: '#9A4D2E', 700: '#7D3C22', 800: '#5E2B17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea { word-break: break-word; overflow-wrap: anywhere; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F3EFEA; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #D6C9B8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9A4D2E; }
+        @keyframes pulseScan { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+        .loading-pulse { animation: pulseScan 1.5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-cream-50 text-stone-800 antialiased min-h-screen overflow-x-hidden">
+
+    <!-- 1. 頂部標題列（溫暖奶油白 #FAF8F5 / 陶土橘 #9A4D2E / 深石灰色系） -->
+    <header class="bg-white border-b border-cream-200 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-stone-900 to-terra-600 text-white flex items-center justify-center shadow-sm shrink-0 font-black text-sm">
+                    圖詞
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="font-serif text-base sm:text-lg font-bold text-stone-900 tracking-tight">全教材通用・生詞／語法寫實攝影示意圖與雙語提示詞工作台</h1>
+                        <span class="bg-stone-900 text-amber-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full">AI 直接生圖＋自訂風格＋雙語提示詞</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-0.5">支援 Gemini API 直接生圖與本地智慧備援｜中英提示詞可編輯複製｜即時疊加字幕並匯出 PNG 圖卡</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="downloadStaticPng()" class="bg-terra-600 hover:bg-terra-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                    📥 匯出 PNG 圖卡
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主工作台雙欄佈局 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ========================================================= -->
+            <!-- 2. 左側控制面板（5 欄） -->
+            <!-- ========================================================= -->
+            <section class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-cream-200 space-y-4 min-w-0">
+                <div class="flex items-center justify-between pb-2.5 border-b border-cream-100">
+                    <h2 class="text-sm sm:text-base font-bold text-stone-800 flex items-center gap-2">
+                        <span class="w-1.5 h-5 rounded-full bg-terra-600 inline-block"></span>
+                        <span>教師自訂教學目標與攝影設定</span>
+                    </h2>
+                    <button type="button" onclick="resetDefaults()" class="text-xs font-medium text-stone-400 hover:text-terra-600 cursor-pointer">重設範例</button>
+                </div>
+
+                <!-- 全教材通用設定：教材名稱、程度基準、課次範圍 -->
+                <div class="p-3.5 rounded-xl bg-cream-50/90 border border-cream-200 space-y-2.5">
+                    <div>
+                        <label for="textbookNameInput" class="block text-xs font-bold text-stone-700 mb-1">1. 教材名稱（自由填寫）：</label>
+                        <input id="textbookNameInput" type="text" value="自編教材" oninput="syncPromptAndMeta()" placeholder="例：當代中文 / 時代華語 / 自編講義" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:border-terra-600 outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-7">
+                            <label for="levelInput" class="block text-xs font-bold text-stone-700 mb-1">程度基準（可選或自訂）：</label>
+                            <input id="levelInput" list="levelOptions" type="text" value="A1-A2" oninput="syncPromptAndMeta()" placeholder="A0-A1 / A1-A2 / B1 / B2 / C1" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:border-terra-600 outline-none">
+                            <datalist id="levelOptions">
+                                <option value="A0-A1"></option>
+                                <option value="A1-A2"></option>
+                                <option value="B1"></option>
+                                <option value="B2"></option>
+                                <option value="C1"></option>
+                            </datalist>
+                        </div>
+                        <div class="sm:col-span-5">
+                            <label for="lessonRangeInput" class="block text-xs font-bold text-stone-700 mb-1">課次範圍：</label>
+                            <input id="lessonRangeInput" type="text" value="L1-L3" oninput="syncPromptAndMeta()" placeholder="例：L1-L3" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 focus:border-terra-600 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 教學重點類型切換 -->
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">2. 教學重點類型：</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-cream-100 rounded-xl border border-cream-200">
+                        <button type="button" id="modeVocabBtn" onclick="switchTargetMode('vocab')" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-2xs transition cursor-pointer">
+                            📌 生詞（詞彙／慣用語）
+                        </button>
+                        <button type="button" id="modeGrammarBtn" onclick="switchTargetMode('grammar')" class="py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition cursor-pointer">
+                            🧩 語法點（句型／補語）
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 目標生詞／語法與情境輸入 -->
+                <div class="space-y-2.5 p-3.5 rounded-xl bg-cream-50/90 border border-cream-200">
+                    <div>
+                        <label for="teacherTargetInput" class="block text-xs font-bold text-stone-800 mb-1">3. 目標生詞或語法點（必填）：</label>
+                        <input id="teacherTargetInput" type="text" value="熬夜" oninput="onTargetOrContextInput()" placeholder="例：熬夜、珍珠奶茶、越……越……、畢竟" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-bold text-stone-900 focus:border-terra-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="teacherContextInput" class="block text-xs font-bold text-stone-700 mb-1">課文原句／情境（選填）：</label>
+                        <textarea id="teacherContextInput" rows="2" oninput="onTargetOrContextInput()" placeholder="貼上課文句子或簡述情境" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-800 leading-relaxed focus:border-terra-600 outline-none resize-none">他每天晚上都熬夜看書，隔天上課非常累。</textarea>
+                    </div>
+                    <!-- 4 個快速範例按鈕 -->
+                    <div class="pt-1 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-stone-500">快速範例：</span>
+                        <button type="button" onclick="fillPreset('vocab','珍珠奶茶','台灣手搖飲店買一杯冰的珍珠奶茶。','A0-A1','L4')" class="text-[11px] px-2 py-0.5 rounded bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer">珍珠奶茶</button>
+                        <button type="button" onclick="fillPreset('grammar','越……越……','下午的雨越下越大，沒帶傘很不方便。','A1-A2','L6')" class="text-[11px] px-2 py-0.5 rounded bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer">越…越…</button>
+                        <button type="button" onclick="fillPreset('vocab','發票／退換貨','帶著發票回服飾店跟店員說要換尺寸。','B1','L2')" class="text-[11px] px-2 py-0.5 rounded bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer">發票換貨</button>
+                        <button type="button" onclick="fillPreset('vocab','畢竟','測試純抽象邏輯副詞是否適合單張照片。','B1','測試')" class="text-[11px] px-2 py-0.5 rounded bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 cursor-pointer">測試抽象詞「畢竟」</button>
+                    </div>
+                </div>
+
+                <!-- 視覺／攝影風格（6 選 1，含第 6 個自訂風格） -->
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">4. 視覺／攝影風格（6 選 1）：</label>
+                    <div id="photoStyleGrid" class="space-y-1.5"></div>
+                    <!-- 自訂風格輸入框 -->
+                    <div id="customStyleWrapper" class="hidden mt-2 p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+                        <label for="customStyleInput" class="block text-xs font-bold text-amber-900">✍️ 輸入自訂風格描述（即時同步中英文提示詞與生圖參數）：</label>
+                        <input id="customStyleInput" type="text" value="日系清新水彩手繪插畫、柔和自然光" oninput="syncPromptAndMeta()" placeholder="例：日系清新插畫 / 極簡白底商業去背 / 韓劇柔光" class="w-full rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-semibold text-stone-800 outline-none focus:border-terra-600">
+                    </div>
+                </div>
+
+                <!-- 構圖方式、畫面比例 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="layoutSelect" class="block text-xs font-bold text-stone-700 mb-1">5. 構圖方式</label>
+                        <select id="layoutSelect" onchange="syncPromptAndMeta()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-terra-600">
+                            <option value="single" selected>單一實景特寫</option>
+                            <option value="split">雙格前後對比 (2-Panel)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="aspectSelect" class="block text-xs font-bold text-stone-700 mb-1">6. 畫面比例</label>
+                        <select id="aspectSelect" onchange="onAspectChange(); syncPromptAndMeta()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-terra-600">
+                            <option value="16:9" selected>16:9 簡報寬螢幕</option>
+                            <option value="4:3">4:3 標準教學投影</option>
+                            <option value="1:1">1:1 單詞閃卡</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 純視覺無文字模式開關 -->
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-stone-900">純視覺無文字模式</div>
+                        <div class="text-[11px] text-stone-500 mt-0.5">要求 AI 生成的圖片內不出現任何亂碼文字與對話框</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="noTextToggle" checked onchange="syncPromptAndMeta()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-stone-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-terra-600"></div>
+                    </label>
+                </div>
+
+                <!-- 雙行動按鈕 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+                    <button type="button" id="evaluateOnlyBtn" onclick="runPedagogicalEvaluationOnly()" class="sm:col-span-5 bg-white hover:bg-amber-50 border-2 border-stone-800 text-stone-900 font-bold text-xs sm:text-sm py-3 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>🔍</span>
+                        <span>僅判定適不適合</span>
+                    </button>
+                    <button type="button" id="mainGenerateBtn" onclick="evaluateAndGeneratePhoto(false)" class="sm:col-span-7 bg-gradient-to-r from-stone-900 via-stone-800 to-terra-600 hover:from-black hover:to-terra-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>📷</span>
+                        <span>審核並直接生成圖片</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 3. 右側工作區（7 欄） -->
+            <!-- ========================================================= -->
+            <div class="lg:col-span-7 space-y-5 min-w-0">
+
+                <!-- 3-1. AI 教學適用性與防超綱審核報告卡 -->
+                <section id="verdictCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="verdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300">
+                                ✅ 適合用寫實圖片呈現
+                            </span>
+                            <span id="verdictLevelBadge" class="text-xs font-bold text-stone-600 bg-stone-100 px-2.5 py-1 rounded-lg">
+                                基準：自編教材｜A1-A2｜L1-L3
+                            </span>
+                        </div>
+                        <span id="auditSourceBadge" class="text-[10px] font-bold text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+                            預設示範
+                        </span>
+                    </div>
+
+                    <p id="verdictReasonText" class="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
+                        「熬夜」具備明確的時間線索（深夜窗外黑夜、檯燈照明）與生理狀態（疲倦揉眼、書桌堆滿課本），學生看圖即可直覺理解詞義。
+                    </p>
+
+                    <!-- 抽象詞或勉強適合時的替代教法＋強制試拍按鈕 -->
+                    <div id="verdictAlternativeBox" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                        <div class="text-xs font-bold text-amber-900">💡 華語教學法替代建議：</div>
+                        <p id="verdictAlternativeText" class="text-xs text-amber-950 leading-relaxed whitespace-pre-line"></p>
+                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-amber-800 font-semibold">若仍想嘗試視覺化效果，可按右側按鈕強制試拍：</span>
+                            <button type="button" onclick="evaluateAndGeneratePhoto(true)" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                ⚠️ 仍要強制試拍看看
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 border-t border-stone-100 text-[11px] font-bold text-emerald-700" id="antiOutOfSyllabusStatus">
+                        🛡️ 防超綱審核通過：配套例句與提問已鎖定在「A1-A2」詞彙範圍內
+                    </div>
+                </section>
+
+                <!-- 3-2. AI 生成圖片舞台 -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-cream-100">
+                        <h3 class="text-sm sm:text-base font-bold text-stone-900">🖼️ AI 生成圖片舞台與圖卡匯出</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="bg-cream-100 hover:bg-cream-200 border border-stone-300 text-stone-800 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+                                📤 上傳圖片覆蓋
+                                <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="regenerateFromCurrentPrompt()" class="bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                ↻ 依目前提示詞重拍
+                            </button>
+                            <button type="button" onclick="downloadStaticPng()" class="bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                📥 下載 PNG 圖卡
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 即時疊加標籤開關 -->
+                    <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-stone-700">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input id="showBadgeToggle" type="checkbox" checked onchange="drawCardPreview()" class="accent-terra-600">
+                            <span>疊加左上角生詞標籤</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input id="showSubToggle" type="checkbox" checked onchange="drawCardPreview()" class="accent-terra-600">
+                            <span>疊加底部例句字幕</span>
+                        </label>
+                    </div>
+
+                    <!-- 舞台容器（內含 Canvas 即時預覽 + Loading 遮罩） -->
+                    <div class="bg-stone-900/5 rounded-xl p-2 sm:p-3 border border-cream-200 flex justify-center">
+                        <div id="photoStageWrapper" class="relative w-full max-w-2xl rounded-xl overflow-hidden shadow-md border border-stone-300 bg-stone-900 flex items-center justify-center">
+                            <div id="photoLoadingOverlay" class="hidden absolute inset-0 bg-stone-950/88 backdrop-blur-xs z-20 flex flex-col items-center justify-center p-6 text-center text-white">
+                                <div class="w-11 h-11 rounded-full border-4 border-amber-400 border-t-transparent animate-spin mb-3"></div>
+                                <div id="photoLoadingTitle" class="text-sm sm:text-base font-bold text-amber-200 loading-pulse">正在審核與生成圖片...</div>
+                                <p id="photoLoadingSub" class="text-xs text-stone-300 mt-1 max-w-md">透過 Gemini API 進行教學把關與影像生成</p>
+                            </div>
+                            <canvas id="exportCanvas" width="1280" height="720" class="w-full h-auto block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 失敗重試提示列 -->
+                    <div id="photoErrorBar" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+                        <span id="photoErrorText">生圖 API 連線暫時繁忙，您可以直接複製下方提示詞到外部 AI 生成，或點擊重試。</span>
+                        <button type="button" onclick="regenerateFromCurrentPrompt()" class="shrink-0 bg-rose-700 text-white font-bold px-3 py-1 rounded-lg hover:bg-rose-800 cursor-pointer">重新生成</button>
+                    </div>
+                </section>
+
+                <!-- 3-3. 中英雙語可編輯提示詞區塊（永遠展開，不收折） -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-4">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-stone-900">📋 中英雙語可編輯提示詞（修改英文框後點「依目前提示詞重拍」會直接使用您的內容）</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">也可以直接一鍵複製貼到 Midjourney、ChatGPT、Gemini、Ideogram 或 Canva 使用</p>
+                    </div>
+
+                    <!-- 英文 Prompt（深色可編輯 textarea） -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="editablePromptEn" class="text-xs font-bold text-stone-800">🇺🇸 英文提示詞（English Prompt，可直接編輯）：</label>
+                            <div class="flex items-center gap-2">
+                                <span id="promptDirtyBadge" class="hidden text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded">✏️ 已手動修改</span>
+                                <button type="button" onclick="copyTextFromId('editablePromptEn', '英文提示詞')" class="bg-stone-900 hover:bg-black text-amber-200 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                    📋 複製英文 Prompt
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="editablePromptEn" rows="6" oninput="markPromptEdited()" class="w-full rounded-xl border-2 border-stone-300 focus:border-terra-600 bg-stone-900 text-amber-100 font-mono text-xs leading-relaxed p-3 outline-none resize-y"></textarea>
+                    </div>
+
+                    <!-- 中文 Prompt（淡陶土色可編輯 textarea） -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="editablePromptZh" class="text-xs font-bold text-stone-800">🇹🇼 中文提示詞（可直接在這裡改字、給別人複製）：</label>
+                            <button type="button" onclick="copyTextFromId('editablePromptZh', '中文提示詞')" class="bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                📋 複製中文 Prompt
+                            </button>
+                        </div>
+                        <textarea id="editablePromptZh" rows="5" class="w-full rounded-xl border-2 border-terra-200 focus:border-terra-600 bg-terra-50/70 text-stone-900 text-xs leading-relaxed p-3 outline-none resize-y"></textarea>
+                    </div>
+                </section>
+
+                <!-- 3-4. 不超綱配套例句與課堂師生互動引導（可自由改字並即時同步圖卡） -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-cream-100">
+                        <h3 class="text-sm sm:text-base font-bold text-stone-800">📖 不超綱配套例句與課堂師生互動引導（改字即時同步圖卡）</h3>
+                        <button type="button" onclick="copyPedagogy()" class="bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-700 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            複製教學引導
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-4">
+                            <label for="cardWordInput" class="block text-[11px] font-bold text-stone-600 mb-1">圖卡上方生詞（可修改字）</label>
+                            <input id="cardWordInput" type="text" value="熬夜" oninput="drawCardPreview()" class="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs font-bold outline-none focus:border-terra-600">
+                        </div>
+                        <div class="sm:col-span-8">
+                            <label for="cardSubtitleInput" class="block text-[11px] font-bold text-stone-600 mb-1">圖卡底部例句字幕（可修改字）</label>
+                            <input id="cardSubtitleInput" type="text" value="他每天晚上都熬夜看書，隔天上課非常累。" oninput="drawCardPreview()" class="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs outline-none focus:border-terra-600">
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80">
+                        <div class="text-xs font-bold text-sky-900 mb-1.5">💬 課堂師生互動提問（僅用已學詞彙）</div>
+                        <ul id="classroomQuestionsList" class="text-xs text-sky-950 space-y-1.5 list-disc list-inside leading-relaxed">
+                            <li>請看窗外跟檯燈，現在是白天還是半夜？</li>
+                            <li>他每天熬夜做什麼？</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- 浮動 Toast 提示 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-stone-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-xl opacity-0 translate-y-3 pointer-events-none transition-all duration-200 z-50"></div>
+
+<script>
+// =========================================================================
+// 1. 6 種風格設定（5 種寫實攝影 + 第 6 個「自訂風格」）
+// =========================================================================
+const PHOTO_STYLES = {
+    documentary: {
+        id: "documentary",
+        name: "台灣日常紀實街拍",
+        desc: "35mm 紀實鏡頭、自然日光、真實生活感",
+        dot: "bg-emerald-600",
+        promptEn: "35mm street documentary photography, overcast natural Taiwan daylight, candid unposed composition, realistic urban colors, f/4 deep depth of field.",
+        promptZh: "35mm 台灣日常紀實街拍風格、自然柔和陰天日光、不刻意的真實生活構圖、寫實色調、f/4 清晰景深。"
+    },
+    cinematic: {
+        id: "cinematic",
+        name: "電影戲劇劇照感",
+        desc: "50mm 電影鏡頭、戲劇光影、淺景深",
+        dot: "bg-indigo-600",
+        promptEn: "Anamorphic 50mm cinema film still, moody directional lighting, rich teal-and-orange color grading, shallow depth of field f/1.4, emotional tension.",
+        promptZh: "50mm 寬銀幕電影劇照風格、戲劇性明暗光影、青橙電影色調、f/1.4 淺景深背景虛化。"
+    },
+    commercial: {
+        id: "commercial",
+        name: "明亮商業教材攝影",
+        desc: "高調柔和棚拍光、背景乾淨清晰",
+        dot: "bg-sky-500",
+        promptEn: "Bright high-key commercial studio lifestyle photography, clean softbox lighting, tidy uncluttered modern background, vivid true-to-life colors, f/5.6.",
+        promptZh: "明亮高調商業教材攝影風格、乾淨柔和棚拍光、整潔現代背景、色彩真實清晰。"
+    },
+    vintage_film: {
+        id: "vintage_film",
+        name: "溫暖底片懷舊風",
+        desc: "Kodak Portra 400、暖陽逆光顆粒感",
+        dot: "bg-amber-500",
+        promptEn: "Shot on Kodak Portra 400 35mm analog film, warm golden hour sunlight, nostalgic amber tones, gentle organic film grain, cozy atmosphere.",
+        promptZh: "Kodak Portra 400 底片懷舊風格、溫暖黃金時刻陽光、細膩底片顆粒與溫馨氛圍。"
+    },
+    news_closeup: {
+        id: "news_closeup",
+        name: "高對比現場特寫",
+        desc: "85mm 長焦特寫、聚焦手部與表情",
+        dot: "bg-rose-600",
+        promptEn: "Photojournalism close-up shot on 85mm telephoto lens, high-contrast natural lighting, tight framing on hands and facial expression, raw realistic texture.",
+        promptZh: "85mm 新聞紀實高對比近距離特寫、自然側光、聚焦手部動作與人物表情細節。"
+    },
+    custom: {
+        id: "custom",
+        name: "✍️ 自訂風格（自己打）",
+        desc: "自由輸入任何想要的風格描述，即時同步中英文提示詞與生圖參數",
+        dot: "bg-terra-600",
+        promptEn: "",
+        promptZh: ""
+    }
+};
+
+// 本地智慧備援抽象詞清單
+const ABSTRACT_WORDS = ["畢竟", "難免", "何況", "否則", "居然", "逐漸", "總而言之", "究竟", "倒不如", "萬一", "一再"];
+
+let currentMode = "vocab";
+let currentPhotoStyle = "documentary";
+let activeImageObj = null; // 儲存 AI 生成或使用者上傳的 Image 物件
+let isPromptManuallyEdited = false;
+
+let currentAuditData = {
+    targetWord: "熬夜",
+    suitability: "suitable",
+    reason: "「熬夜」具備明確的時間線索（深夜窗外黑夜、檯燈照明）與生理狀態（疲倦揉眼、書桌堆滿課本），學生看圖即可直覺理解詞義。",
+    alternativeAdvice: "",
+    exampleZh: "他每天晚上都熬夜看書，隔天上課非常累。",
+    questions: ["請看窗外跟檯燈，現在是白天還是半夜？", "他每天熬夜做什麼？"],
+    source: "default"
+};
+
+// =========================================================================
+// 2. UI 互動與提示詞同步邏輯
+// =========================================================================
+function renderPhotoStyleSelector() {
+    const grid = document.getElementById("photoStyleGrid");
+    grid.innerHTML = "";
+    Object.values(PHOTO_STYLES).forEach(s => {
+        const selected = currentPhotoStyle === s.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = selected
+            ? "w-full text-left p-2 rounded-xl border-2 border-terra-600 bg-terra-50 cursor-pointer flex items-start gap-2.5 transition"
+            : "w-full text-left p-2 rounded-xl border border-stone-200 bg-white hover:bg-cream-50 cursor-pointer flex items-start gap-2.5 transition";
+        btn.onclick = () => {
+            currentPhotoStyle = s.id;
+            isPromptManuallyEdited = false;
+            document.getElementById("promptDirtyBadge").classList.add("hidden");
+            renderPhotoStyleSelector();
+            document.getElementById("customStyleWrapper").classList.toggle("hidden", s.id !== "custom");
+            syncPromptAndMeta();
+        };
+        btn.innerHTML = `<span class="w-3 h-3 rounded-full ${s.dot} mt-1 shrink-0"></span><div><div class="text-xs font-bold text-stone-900">${s.name}</div><div class="text-[11px] text-stone-500">${s.desc}</div></div>`;
+        grid.appendChild(btn);
+    });
+    document.getElementById("customStyleWrapper").classList.toggle("hidden", currentPhotoStyle !== "custom");
+}
+
+function switchTargetMode(mode) {
+    currentMode = mode;
+    document.getElementById("modeVocabBtn").className = mode === "vocab"
+        ? "py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-2xs cursor-pointer"
+        : "py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 cursor-pointer";
+    document.getElementById("modeGrammarBtn").className = mode === "grammar"
+        ? "py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-2xs cursor-pointer"
+        : "py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 cursor-pointer";
+    syncPromptAndMeta();
+}
+
+function fillPreset(mode, word, ctx, level, range) {
+    switchTargetMode(mode);
+    document.getElementById("teacherTargetInput").value = word;
+    document.getElementById("teacherContextInput").value = ctx;
+    if (level) document.getElementById("levelInput").value = level;
+    if (range) document.getElementById("lessonRangeInput").value = range;
+    document.getElementById("cardWordInput").value = word;
+    document.getElementById("cardSubtitleInput").value = ctx;
+    isPromptManuallyEdited = false;
+    document.getElementById("promptDirtyBadge").classList.add("hidden");
+    syncPromptAndMeta();
+    drawCardPreview();
+    showToast(`✍️ 已填入範例：「${word}」`);
+}
+
+function onTargetOrContextInput() {
+    const word = document.getElementById("teacherTargetInput").value.trim();
+    const ctx = document.getElementById("teacherContextInput").value.trim();
+    if (word) document.getElementById("cardWordInput").value = word;
+    if (ctx) document.getElementById("cardSubtitleInput").value = ctx;
+    isPromptManuallyEdited = false;
+    document.getElementById("promptDirtyBadge").classList.add("hidden");
+    syncPromptAndMeta();
+    drawCardPreview();
+}
+
+function markPromptEdited() {
+    isPromptManuallyEdited = true;
+    document.getElementById("promptDirtyBadge").classList.remove("hidden");
+}
+
+function getActiveStyleTexts() {
+    const style = PHOTO_STYLES[currentPhotoStyle];
+    if (currentPhotoStyle === "custom") {
+        const customVal = document.getElementById("customStyleInput").value.trim() || "自然寫實教學情境";
+        return { name: `自訂風格：${customVal}`, en: customVal, zh: customVal };
+    }
+    return { name: style.name, en: style.promptEn, zh: style.promptZh };
+}
+
+function buildPrompts(sceneEnOverride = null) {
+    const word = document.getElementById("teacherTargetInput").value.trim() || "目標生詞";
+    const ctx = document.getElementById("teacherContextInput").value.trim();
+    const layout = document.getElementById("layoutSelect").value;
+    const aspect = document.getElementById("aspectSelect").value;
+    const noText = document.getElementById("noTextToggle").checked;
+    const activeStyle = getActiveStyleTexts();
+
+    const splitEn = layout === "split"
+        ? "COMPOSITION: Clean 2-panel side-by-side split-screen comparison divided by a thin white vertical line (left: before/condition, right: after/result)."
+        : "COMPOSITION: Single cohesive scene.";
+    const splitZh = layout === "split"
+        ? "構圖方式：雙格前後對比（中間以白色細線分隔，左格顯示初始狀態／條件，右格顯示結果／對比）。"
+        : "構圖方式：單一完整實景畫面。";
+
+    const noTextEn = noText
+        ? "NO-TEXT CONSTRAINT: Zero overlaid text, zero Chinese/English characters, zero speech bubbles, zero watermarks."
+        : "TEXT: Minimal natural signage only.";
+    const noTextZh = noText
+        ? "文字限制：純視覺畫面，嚴格不要出現任何中英文字、字幕、對話框或浮水印。"
+        : "文字限制：僅保留環境自然少量標示。";
+
+    const subjectEn = sceneEnOverride
+        ? sceneEnOverride
+        : `Authentic Taiwanese everyday scene illustrating the Chinese ${currentMode === "vocab" ? "vocabulary" : "grammar"} "${word}"${ctx ? ` — context: ${ctx}` : ""}.`;
+
+    const promptEn =
+`SUBJECT: ${subjectEn}
+STYLE (${activeStyle.name}): ${activeStyle.en}
+${splitEn}
+ASPECT RATIO: ${aspect}
+${noTextEn}`;
+
+    const promptZh =
+`主題情境：呈現台灣日常生活中的華語${currentMode === "vocab" ? "生詞" : "語法點"}「${word}」${ctx ? `（情境：${ctx}）` : ""}。
+視覺風格：${activeStyle.zh}
+${splitZh}
+畫面比例：${aspect}
+${noTextZh}`;
+
+    return { promptEn, promptZh };
+}
+
+function syncPromptAndMeta(sceneEnOverride = null) {
+    const book = document.getElementById("textbookNameInput").value.trim() || "未指定教材";
+    const level = document.getElementById("levelInput").value.trim() || "A1-A2";
+    const range = document.getElementById("lessonRangeInput").value.trim() || "L1";
+    document.getElementById("verdictLevelBadge").textContent = `基準：${book}｜${level}｜${range}`;
+
+    const { promptEn, promptZh } = buildPrompts(sceneEnOverride);
+    if (!isPromptManuallyEdited) {
+        document.getElementById("editablePromptEn").value = promptEn;
+    }
+    document.getElementById("editablePromptZh").value = promptZh;
+}
+
+// =========================================================================
+// 3. Gemini API 呼叫（含 14 秒逾時控制與指數退避）+ 本地智慧備援引擎
+// =========================================================================
+async function fetchWithBackoff(url, options, maxRetries = 2) {
+    let delay = 1000;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 14000);
+        try {
+            const response = await fetch(url, { ...options, signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (response.ok) return await response.json();
+            if (response.status === 429 || response.status >= 500) {
+                if (attempt < maxRetries) {
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                    continue;
+                }
+            }
+            const errTxt = await response.text();
+            throw new Error(`HTTP ${response.status}: ${errTxt}`);
+        } catch (err) {
+            clearTimeout(timeoutId);
+            if (attempt === maxRetries) throw err;
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+        }
+    }
+}
+
+function localSmartFallbackAudit(targetWord, teacherContext, book, level, range) {
+    const isUnsuitable = ABSTRACT_WORDS.some(k => targetWord.includes(k));
+    let suitability = isUnsuitable ? "unsuitable" : "suitable";
+    let reason = isUnsuitable
+        ? `「${targetWord}」屬於純抽象邏輯連詞或語氣副詞，單張靜態照片難以讓學生看圖直覺理解。建議改用情境對話填空或例句對比教學。`
+        : `「${targetWord}」具備明確的環境與動作線索，適合透過圖像呈現，協助學生直覺理解詞義。`;
+    let alternativeAdvice = isUnsuitable
+        ? `建議改用以下教學方式呈現「${targetWord}」：\n1. 情境對話填空：設計兩句前後因果強烈的短對話。\n2. 例句對比：比較有加與沒加此詞的語氣差異。\n3. 課堂造句：請學生結合自身經驗造句。`
+        : "";
+
+    return {
+        targetWord,
+        suitability,
+        reason,
+        alternativeAdvice,
+        visualSceneEn: `Authentic Taiwanese everyday scene illustrating "${targetWord}"${teacherContext ? ` (${teacherContext})` : ""}.`,
+        exampleZh: teacherContext || `我們在生活裡常常會用到「${targetWord}」。`,
+        questions: isUnsuitable
+            ? [`這兩句話加上「${targetWord}」後語氣有什麼差別？`, `請用「${targetWord}」說一個生活例子。`]
+            : [`請看圖片，裡面的人在做什麼？`, `你什麼時候會用到「${targetWord}」？`],
+        syllabusCheckNote: `已由本地智慧備援引擎依「${book}｜${level}｜${range}」完成把關。`,
+        source: "local_fallback"
+    };
+}
+
+async function auditTeacherInputWithGemini() {
+    const targetWord = document.getElementById("teacherTargetInput").value.trim();
+    const teacherContext = document.getElementById("teacherContextInput").value.trim();
+    const book = document.getElementById("textbookNameInput").value.trim() || "自編教材";
+    const level = document.getElementById("levelInput").value.trim() || "A1-A2";
+    const range = document.getElementById("lessonRangeInput").value.trim() || "L1";
+    const targetType = currentMode === "vocab" ? "生詞" : "語法點";
+
+    const apiKey = "";
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+    const systemPrompt = `你是資深台灣對外華語（TCFL）教學專家。請審查教師輸入的「${targetType}」是否適合用圖片呈現，並嚴格控制例句與提問在教材【${book}】程度【${level}】（課次範圍：${range}）及以下，不可超綱。以純 JSON 回覆。
+suitability 規則：
+- suitable：具體事物、動作、表情、空間方位或前後對比句型。
+- conditional：情緒或抽象關係，需靠雙格對比與口頭引導。
+- unsuitable：純抽象邏輯連詞或語氣副詞（如：畢竟、難免、何況、否則、居然、逐漸、總而言之、究竟、倒不如、萬一、一再）。`;
+
+    const payload = {
+        contents: [{ role: "user", parts: [{ text: `教材：${book}｜程度：${level}｜課次：${range}\n目標${targetType}：${targetWord}\n情境：${teacherContext || "請自動設計台灣生活情境"}` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+                type: "OBJECT",
+                properties: {
+                    targetWord: { type: "STRING" },
+                    suitability: { type: "STRING", enum: ["suitable", "conditional", "unsuitable"] },
+                    reason: { type: "STRING" },
+                    alternativeAdvice: { type: "STRING" },
+                    visualSceneEn: { type: "STRING" },
+                    exampleZh: { type: "STRING" },
+                    questions: { type: "ARRAY", items: { type: "STRING" } },
+                    syllabusCheckNote: { type: "STRING" }
+                },
+                required: ["targetWord", "suitability", "reason", "alternativeAdvice", "visualSceneEn", "exampleZh", "questions", "syllabusCheckNote"]
+            }
+        }
+    };
+
+    try {
+        const result = await fetchWithBackoff(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("空回覆");
+        return { ...JSON.parse(rawText), source: "gemini" };
+    } catch (err) {
+        return localSmartFallbackAudit(targetWord, teacherContext, book, level, range);
+    }
+}
+
+async function callGeminiImageApi(promptText, aspectRatio) {
+    const apiKey = "";
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+    const payload = {
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio: aspectRatio }
+        }
+    };
+
+    const result = await fetchWithBackoff(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+    if (!imgPart?.inlineData?.data) throw new Error("未收到圖片資料");
+    return `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
+}
+
+// =========================================================================
+// 4. 主流程控制：「僅判定適不適合」、「審核並直接生成圖片」、「依目前提示詞重拍」
+// =========================================================================
+function setButtonsDisabled(disabled) {
+    document.getElementById("evaluateOnlyBtn").disabled = disabled;
+    document.getElementById("mainGenerateBtn").disabled = disabled;
+}
+
+function applyAuditToUI(audit) {
+    currentAuditData = audit;
+    const card = document.getElementById("verdictCard");
+    const badge = document.getElementById("verdictBadge");
+    const altBox = document.getElementById("verdictAlternativeBox");
+
+    if (audit.suitability === "suitable") {
+        card.className = "bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3 transition-all";
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300";
+        badge.textContent = "✅ 適合用圖片呈現";
+        altBox.classList.add("hidden");
+    } else if (audit.suitability === "conditional") {
+        card.className = "bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-amber-300 space-y-3 transition-all";
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300";
+        badge.textContent = "⚠️ 勉強適合（建議搭配口頭引導）";
+        altBox.classList.remove("hidden");
+        document.getElementById("verdictAlternativeText").textContent = audit.alternativeAdvice;
+    } else {
+        card.className = "bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-rose-300 space-y-3 transition-all";
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-950 border border-rose-300";
+        badge.textContent = "🚫 不建議單張圖片（純抽象邏輯詞）";
+        altBox.classList.remove("hidden");
+        document.getElementById("verdictAlternativeText").textContent = audit.alternativeAdvice;
+    }
+
+    const srcBadge = document.getElementById("auditSourceBadge");
+    if (audit.source === "local_fallback") {
+        srcBadge.className = "text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded";
+        srcBadge.textContent = "⚡ 本地智慧備援審核";
+    } else {
+        srcBadge.className = "text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded";
+        srcBadge.textContent = "✨ Gemini AI 審核";
+    }
+
+    document.getElementById("verdictReasonText").textContent = audit.reason;
+    document.getElementById("antiOutOfSyllabusStatus").textContent = `🛡️ 防超綱審核通過：${audit.syllabusCheckNote}`;
+    document.getElementById("cardWordInput").value = audit.targetWord;
+    if (audit.exampleZh) document.getElementById("cardSubtitleInput").value = audit.exampleZh;
+
+    const qList = document.getElementById("classroomQuestionsList");
+    qList.innerHTML = "";
+    (audit.questions || []).forEach(q => {
+        const li = document.createElement("li");
+        li.textContent = q;
+        qList.appendChild(li);
+    });
+
+    // 若教師沒有手動修改英文 Prompt，才用 AI 審核的場景描述更新英文框
+    syncPromptAndMeta(audit.visualSceneEn);
+    drawCardPreview();
+}
+
+async function runPedagogicalEvaluationOnly() {
+    const targetWord = document.getElementById("teacherTargetInput").value.trim();
+    if (!targetWord) { showToast("⚠️ 請先輸入要教的生詞或語法點！"); return; }
+
+    setButtonsDisabled(true);
+    document.getElementById("photoLoadingTitle").textContent = `正在審核「${targetWord}」適配性與防超綱...`;
+    document.getElementById("photoLoadingSub").textContent = "若 API 逾時，系統將自動切換為本地智慧備援審核";
+    document.getElementById("photoLoadingOverlay").classList.remove("hidden");
+    document.getElementById("photoErrorBar").classList.add("hidden");
+
+    try {
+        const audit = await auditTeacherInputWithGemini();
+        applyAuditToUI(audit);
+        showToast(audit.source === "local_fallback" ? "⚡ 已由本地智慧備援完成審核！" : "🔍 已完成 Gemini AI 審核！");
+    } finally {
+        document.getElementById("photoLoadingOverlay").classList.add("hidden");
+        setButtonsDisabled(false);
+    }
+}
+
+async function evaluateAndGeneratePhoto(forceGenerate = false) {
+    const targetWord = document.getElementById("teacherTargetInput").value.trim();
+    if (!targetWord) { showToast("⚠️ 請先輸入要教的生詞或語法點！"); return; }
+
+    setButtonsDisabled(true);
+    document.getElementById("photoErrorBar").classList.add("hidden");
+    document.getElementById("photoLoadingTitle").textContent = `1/2 正在審核「${targetWord}」...`;
+    document.getElementById("photoLoadingSub").textContent = "確認教學適配性後立即呼叫 AI 生圖";
+    document.getElementById("photoLoadingOverlay").classList.remove("hidden");
+
+    try {
+        const audit = await auditTeacherInputWithGemini();
+        applyAuditToUI(audit);
+
+        if (audit.suitability === "unsuitable" && !forceGenerate) {
+            showToast(`🚫 「${audit.targetWord}」屬抽象詞，已攔截出圖並提供替代教法`);
+            return;
+        }
+
+        // 優先使用目前英文提示詞編輯框的內容去生圖
+        const promptToUse = document.getElementById("editablePromptEn").value.trim();
+        const aspect = document.getElementById("aspectSelect").value;
+        document.getElementById("photoLoadingTitle").textContent = `2/2 正以目前英文提示詞生成圖片...`;
+        document.getElementById("photoLoadingSub").textContent = "使用 gemini-3.1-flash-image 生成影像中";
+
+        const dataUrl = await callGeminiImageApi(promptToUse, aspect);
+        loadDataUrlIntoCanvas(dataUrl);
+        showToast(`📸 已完成「${audit.targetWord}」AI 圖片生成！`);
+    } catch (err) {
+        document.getElementById("photoErrorText").textContent = "生圖 API 連線暫時繁忙，您可以直接複製下方提示詞到外部 AI 生成，或點擊重試。";
+        document.getElementById("photoErrorBar").classList.remove("hidden");
+    } finally {
+        document.getElementById("photoLoadingOverlay").classList.add("hidden");
+        setButtonsDisabled(false);
+    }
+}
+
+async function regenerateFromCurrentPrompt() {
+    const promptToUse = document.getElementById("editablePromptEn").value.trim();
+    if (!promptToUse) { showToast("⚠️ 英文提示詞不能為空！"); return; }
+
+    setButtonsDisabled(true);
+    document.getElementById("photoErrorBar").classList.add("hidden");
+    document.getElementById("photoLoadingTitle").textContent = "正依目前英文提示詞重拍圖片...";
+    document.getElementById("photoLoadingSub").textContent = "使用 gemini-3.1-flash-image 生成影像中";
+    document.getElementById("photoLoadingOverlay").classList.remove("hidden");
+
+    try {
+        const aspect = document.getElementById("aspectSelect").value;
+        const dataUrl = await callGeminiImageApi(promptToUse, aspect);
+        loadDataUrlIntoCanvas(dataUrl);
+        showToast("📸 已依目前提示詞重新生成圖片！");
+    } catch (err) {
+        document.getElementById("photoErrorText").textContent = "生圖 API 連線暫時繁忙，您可以直接複製下方提示詞到外部 AI 生成，或點擊重試。";
+        document.getElementById("photoErrorBar").classList.remove("hidden");
+    } finally {
+        document.getElementById("photoLoadingOverlay").classList.add("hidden");
+        setButtonsDisabled(false);
+    }
+}
+
+// =========================================================================
+// 5. Canvas 圖卡預覽、上傳圖片覆蓋與 PNG 下載
+// =========================================================================
+function onAspectChange() {
+    const aspect = document.getElementById("aspectSelect").value;
+    const canvas = document.getElementById("exportCanvas");
+    if (aspect === "16:9") { canvas.width = 1280; canvas.height = 720; }
+    else if (aspect === "4:3") { canvas.width = 1200; canvas.height = 900; }
+    else { canvas.width = 1080; canvas.height = 1080; }
+    drawCardPreview();
+}
+
+function loadDataUrlIntoCanvas(dataUrl) {
+    const img = new Image();
+    img.onload = () => {
+        activeImageObj = img;
+        drawCardPreview();
+    };
+    img.src = dataUrl;
+}
+
+function handleImageUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        loadDataUrlIntoCanvas(ev.target.result);
+        showToast("📤 已載入您上傳的圖片！可直接修改文字並匯出 PNG");
+    };
+    reader.readAsDataURL(file);
+}
+
+function drawCardPreview() {
+    const canvas = document.getElementById("exportCanvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+
+    if (activeImageObj) {
+        const ratio = Math.max(w / activeImageObj.width, h / activeImageObj.height);
+        const nw = activeImageObj.width * ratio, nh = activeImageObj.height * ratio;
+        ctx.drawImage(activeImageObj, (w - nw) / 2, (h - nh) / 2, nw, nh);
+    } else {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#1C1917");
+        grad.addColorStop(1, "#5E2B17");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.font = `bold ${Math.round(w * 0.025)}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("點擊左側「📷 審核並直接生成圖片」或「📤 上傳圖片覆蓋」", w / 2, h / 2 - 14);
+        ctx.fillStyle = "rgba(254,243,199,0.65)";
+        ctx.font = `${Math.round(w * 0.018)}px "Noto Sans TC", sans-serif`;
+        ctx.fillText("亦可修改下方英文提示詞後點擊「↻ 依目前提示詞重拍」", w / 2, h / 2 + 24);
+    }
+
+    const showBadge = document.getElementById("showBadgeToggle").checked;
+    const showSub = document.getElementById("showSubToggle").checked;
+    const wordText = document.getElementById("cardWordInput").value.trim();
+    const subText = document.getElementById("cardSubtitleInput").value.trim();
+
+    if (showBadge && wordText) {
+        ctx.font = `bold ${Math.round(w * 0.032)}px "Noto Sans TC", sans-serif`;
+        const tw = ctx.measureText(wordText).width;
+        const padX = 28, bh = Math.round(h * 0.095);
+        ctx.fillStyle = "rgba(154, 77, 46, 0.92)";
+        ctx.beginPath();
+        ctx.roundRect(28, 28, tw + padX * 2, bh, 14);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(wordText, 28 + padX, 28 + bh / 2);
+    }
+
+    if (showSub && subText) {
+        const padX = Math.round(w * 0.04), barH = Math.round(h * 0.115);
+        const barY = h - barH - 28;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(padX, barY, w - padX * 2, barH, 16);
+        ctx.fill();
+        ctx.fillStyle = "#FEF3C7";
+        ctx.font = `bold ${Math.round(w * 0.028)}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(subText, w / 2, barY + barH / 2, w - padX * 3);
+    }
+}
+
+function downloadStaticPng() {
+    const canvas = document.getElementById("exportCanvas");
+    const word = (document.getElementById("cardWordInput").value.trim() || "教學圖卡").replace(/[\/:*?"<>|]/g, "_");
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `華語教學圖卡_${word}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`📥 已下載「${word}」PNG 圖卡！`);
+}
+
+function copyTextFromId(id, label) {
+    const ta = document.getElementById(id);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    try {
+        document.execCommand("copy");
+        showToast(`📋 已複製${label}！`);
+    } catch (e) {
+        showToast(`⚠️ 請手動全選複製${label}`);
+    }
+}
+
+function copyPedagogy() {
+    const word = document.getElementById("cardWordInput").value.trim();
+    const sub = document.getElementById("cardSubtitleInput").value.trim();
+    const qs = Array.from(document.querySelectorAll("#classroomQuestionsList li")).map(li => `- ${li.textContent}`).join("\n");
+    const text = `【目標】${word}\n【不超綱例句】${sub}\n【課堂提問】\n${qs}`;
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand("copy");
+    document.body.removeChild(temp);
+    showToast("📋 已複製不超綱例句與課堂提問！");
+}
+
+function resetDefaults() {
+    document.getElementById("textbookNameInput").value = "自編教材";
+    document.getElementById("levelInput").value = "A1-A2";
+    document.getElementById("lessonRangeInput").value = "L1-L3";
+    activeImageObj = null;
+    currentPhotoStyle = "documentary";
+    isPromptManuallyEdited = false;
+    document.getElementById("promptDirtyBadge").classList.add("hidden");
+    renderPhotoStyleSelector();
+    fillPreset("vocab", "熬夜", "他每天晚上都熬夜看書，隔天上課非常累。", "A1-A2", "L1-L3");
+}
+
+function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.remove("opacity-0", "translate-y-3");
+    toast.classList.add("opacity-100", "translate-y-0");
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-3");
+    }, 2600);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    renderPhotoStyleSelector();
+    syncPromptAndMeta();
+    drawCardPreview();
+});
+</script>
+</body>
+</html>

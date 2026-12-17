@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>課文轉情境演練｜分組與流程產生器</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts：Noto Serif TC 與 Noto Sans TC -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF7F2',
+            stonewarm: '#E5DFD3',
+            celadon: {
+              DEFAULT: '#0F766E',
+              dark: '#0D5E58',
+              soft: '#F0FDFA',
+              border: '#99F6E4',
+            },
+            champagne: {
+              DEFAULT: '#B45309',
+              soft: '#FFFBEB',
+              border: '#FDE68A',
+            },
+            ink: '#1F2937',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background-color: #FAF7F2;
+      color: #1F2937;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+    .paper-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5DFD3;
+      box-shadow: 0 4px 18px rgba(31, 41, 55, 0.04);
+    }
+    .seal-tag {
+      font-family: "Noto Serif TC", serif;
+      border: 1px solid #B45309;
+      color: #92400E;
+      background-color: #FFFBEB;
+    }
+    input[type="range"] {
+      accent-color: #0F766E;
+    }
+    @media print {
+      body { background: #FFFFFF !important; }
+      header, .no-print, #step1Section, #toastBanner { display: none !important; }
+      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .paper-card { box-shadow: none !important; border: 1.5px solid #0F766E !important; }
+      .print-break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-ivory text-ink antialiased min-h-screen">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white/95 backdrop-blur border-b border-stonewarm sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-celadon text-ivory flex items-center justify-center font-serif font-black text-xl shadow-sm shrink-0">
+          評
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-serif font-black text-ink tracking-wide">課文轉情境演練｜分組與流程產生器</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5">專為 0 起點／初級設計：貼上課文、輸入人數與時間，自動產出「測得出會不會用」的低門檻評量遊戲與純文字教案。</p>
+        </div>
+      </div>
+
+      <!-- 步驟指示器 -->
+      <div class="hidden md:flex items-center gap-2 text-xs font-bold">
+        <span class="px-3 py-1 rounded-full bg-celadon-soft text-celadon border border-celadon-border">1. 課文與評量遊戲</span>
+        <span class="text-stonewarm">→</span>
+        <span class="px-3 py-1 rounded-full bg-champagne-soft text-[#92400E] border border-champagne-border">2. 分組與評量流程</span>
+        <span class="text-stonewarm">→</span>
+        <span class="px-3 py-1 rounded-full bg-white text-slate-600 border border-stonewarm">3. 純文字教案複製</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast 通知條 -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-ink border border-champagne text-ivory px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 no-print">
+    <span id="toastIcon" class="text-base">✦</span>
+    <span id="toastMessage" class="text-xs sm:text-sm font-medium"></span>
+    <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold ml-auto px-1 cursor-pointer">✕</button>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 步驟一：課文輸入、選擇遊戲與班級參數 -->
+    <section id="step1Section" class="paper-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFEAE0]">
+        <div>
+          <h2 class="text-base sm:text-lg font-serif font-black text-celadon">步驟 1：貼上課文、選一種評量遊戲、設定人數</h2>
+          <p class="text-xs text-slate-500 mt-0.5">專為 0 起點學生設計，不需剪紙卡、不做難題辯論，一鍵排好「測得出會不會用」的課堂小遊戲。</p>
+        </div>
+        <!-- 預設情境快速按鈕 -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="loadPreset('nightmarket')" id="presetBtn-nightmarket" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-celadon text-ivory border-celadon shadow-sm">
+            逛夜市
+          </button>
+          <button type="button" onclick="loadPreset('drink')" id="presetBtn-drink" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-ivory text-ink border-stonewarm hover:border-celadon">
+            點飲料
+          </button>
+          <button type="button" onclick="loadPreset('intro')" id="presetBtn-intro" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-ivory text-ink border-stonewarm hover:border-celadon">
+            基本自我介紹
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 種 0 起點評量遊戲模式選擇 -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs sm:text-sm font-black text-ink">選擇今天的評量遊戲（6 種專為 0 起點設計，測得出學生會不會用）</label>
+          <span class="text-[11px] text-slate-500">點選立即切換</span>
+        </div>
+        <div id="gameModesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+        <!-- 左側：課文與主題 -->
+        <div class="lg:col-span-7 space-y-3">
+          <div>
+            <label for="scenarioTheme" class="block text-xs font-bold text-slate-700 mb-1">活動主題名稱（可自行修改）</label>
+            <input id="scenarioTheme" type="text" value="逛夜市・消費議價" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-stonewarm text-sm font-bold text-ink focus:bg-white focus:border-celadon focus:outline-none">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="lessonTextarea" class="block text-xs font-bold text-slate-700">課文內容或今天教的生詞</label>
+              <button type="button" onclick="autoExtractFromText()" class="text-[11px] font-bold text-celadon hover:underline cursor-pointer">
+                ↻ 重新從課文抓取詞彙與句型
+              </button>
+            </div>
+            <textarea id="lessonTextarea" rows="3" class="w-full p-3.5 rounded-xl bg-ivory border border-stonewarm text-xs sm:text-sm leading-relaxed text-ink focus:bg-white focus:border-celadon focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- 右側：人數與時間滑桿 -->
+        <div class="lg:col-span-5 bg-[#FBF9F4] rounded-2xl p-4 sm:p-5 border border-stonewarm flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold text-ink">實際到班人數（自動處理奇偶數）</label>
+                <div class="flex items-center gap-1">
+                  <input id="studentCountInput" type="number" min="2" max="30" value="12" oninput="syncStudentCount(this.value)" class="w-16 px-2 py-1 rounded-lg border border-stonewarm bg-white text-center text-sm font-black text-celadon focus:outline-none focus:border-celadon">
+                  <span class="text-xs font-bold text-slate-600">人</span>
+                </div>
+              </div>
+              <input id="studentCountSlider" type="range" min="2" max="30" value="12" oninput="syncStudentCount(this.value)" class="w-full cursor-pointer">
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>2人</span><span>12人</span><span>20人</span><span>30人</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold text-ink">預計帶多久（0 起點建議 10–40 分）</label>
+                <div class="flex items-center gap-1">
+                  <input id="durationInput" type="number" min="10" max="40" value="20" oninput="syncDuration(this.value)" class="w-16 px-2 py-1 rounded-lg border border-stonewarm bg-white text-center text-sm font-black text-celadon focus:outline-none focus:border-celadon">
+                  <span class="text-xs font-bold text-slate-600">分鐘</span>
+                </div>
+              </div>
+              <input id="durationSlider" type="range" min="10" max="40" step="5" value="20" oninput="syncDuration(this.value)" class="w-full cursor-pointer">
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>10分</span><span>20分</span><span>30分</span><span>40分</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="generateActivityPlan(true)" class="w-full py-3 rounded-xl bg-celadon hover:bg-celadon-dark text-ivory text-sm font-black shadow-md transition cursor-pointer">
+            ✨ 一鍵產出評量遊戲流程
+          </button>
+        </div>
+      </div>
+
+      <!-- 可編輯的提取標籤區 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div class="p-4 rounded-xl bg-ivory border border-stonewarm space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-ink">今天會用到的詞彙／物品</span>
+            <span class="text-[11px] text-slate-400">點 × 可刪除</span>
+          </div>
+          <div id="itemsTagsContainer" class="flex flex-wrap gap-1.5 min-h-[30px]"></div>
+          <div class="flex gap-2 pt-1">
+            <input id="newItemInput" type="text" placeholder="手動新增詞彙（如：地瓜球）" onkeydown="if(event.key==='Enter') addItemTag()" class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-stonewarm text-xs focus:border-celadon focus:outline-none">
+            <button type="button" onclick="addItemTag()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-celadon-soft border border-celadon-border text-celadon text-xs font-bold cursor-pointer transition">+ 新增</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-ivory border border-stonewarm space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-ink">希望學生開口練到的句型／文法</span>
+            <span class="text-[11px] text-slate-400">點 × 可刪除</span>
+          </div>
+          <div id="grammarTagsContainer" class="flex flex-wrap gap-1.5 min-h-[30px]"></div>
+          <div class="flex gap-2 pt-1">
+            <input id="newGrammarInput" type="text" placeholder="手動新增句型（如：算我便宜一點）" onkeydown="if(event.key==='Enter') addGrammarTag()" class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-stonewarm text-xs focus:border-celadon focus:outline-none">
+            <button type="button" onclick="addGrammarTag()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-champagne-soft border border-champagne-border text-[#92400E] text-xs font-bold cursor-pointer transition">+ 新增</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟二：動態分組與時間軸活動流程 -->
+    <section id="step2Section" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-serif font-black text-ink">步驟 2：動態分組與 3 步驟評量流程</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            目前遊戲：<span id="summaryModeText" class="font-bold text-champagne">聽音指圖／舉牌搶答</span>｜
+            人數：<span id="summaryCountText" class="font-bold text-celadon">12</span> 人｜
+            時間：<span id="summaryDurationText" class="font-bold text-celadon">20</span> 分鐘
+          </p>
+        </div>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-white hover:bg-ivory border border-stonewarm text-ink text-xs font-bold cursor-pointer transition shadow-sm no-print">
+          🖨️ 列印老師備課單
+        </button>
+      </div>
+
+      <!-- 評量目標提示橫幅 -->
+      <div class="paper-card rounded-2xl p-4 sm:p-5 bg-champagne-soft border border-champagne-border flex flex-wrap items-center gap-3 print-break-inside-avoid">
+        <span class="seal-tag px-2.5 py-1 rounded-full text-xs font-bold shrink-0">🎯 本遊戲評量目標</span>
+        <p id="assessmentGoalText" class="text-xs sm:text-sm font-bold text-ink flex-1"></p>
+      </div>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-white hover:bg-ivory border border-stonewarm text-ink text-xs font-bold cursor-pointer transition shadow-sm no-print">
+          🖨️ 列印老師備課單
+        </button>
+      </div>
+
+      <!-- 動態分組卡片 -->
+      <div class="paper-card rounded-2xl p-5 sm:p-6 space-y-4 print-break-inside-avoid">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#EFEAE0]">
+          <div>
+            <span class="seal-tag px-2.5 py-0.5 rounded-full text-[11px] font-bold">建議分組方式</span>
+            <h3 id="groupingHeadline" class="text-lg sm:text-xl font-serif font-black text-celadon mt-2">3 攤賣家（每攤 2 人）＋ 6 位買家</h3>
+            <p id="groupingSubNote" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed"></p>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-celadon-soft border border-celadon-border text-xs font-bold text-celadon shrink-0" id="rotationBadge">
+            輪替方式：第一輪 ↔ 第二輪互換
+          </div>
+        </div>
+        <div id="classroomVisualGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- 時間軸流程表 -->
+      <div class="paper-card rounded-2xl p-5 sm:p-6 space-y-4 print-break-inside-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EFEAE0]">
+          <h3 class="text-sm sm:text-base font-serif font-black text-ink">3 步驟課堂評量流程（老師照著帶就好）</h3>
+          <span class="text-xs text-slate-500">已依總時間自動分配各段分鐘數</span>
+        </div>
+        <div id="timelineContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- 步驟三：給老師的帶課建議與評量小撇步 -->
+    <section id="teacherTipsSection" class="paper-card rounded-2xl p-5 sm:p-6 space-y-4 print-break-inside-avoid">
+      <div class="pb-3 border-b border-[#EFEAE0]">
+        <div class="flex items-center gap-2">
+          <span class="seal-tag px-2.5 py-0.5 rounded-full text-[11px] font-bold">老師專用</span>
+          <h2 class="text-base sm:text-lg font-serif font-black text-ink">給老師的帶課建議與評量小撇步</h2>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">針對「<span id="tipsModeTitle" class="font-bold text-celadon">聽音指圖／舉牌搶答</span>」提供 0 起點零英語示範、破冰與快速抓出弱點的實戰技巧。</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="teacherTipsGrid"></div>
+    </section>
+
+    <!-- 步驟四：獨立的「文字版活動流程（可一鍵複製）」 -->
+    <section id="plainTextSection" class="paper-card rounded-2xl p-5 sm:p-6 space-y-4 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFEAE0]">
+        <div>
+          <h2 class="text-base sm:text-lg font-serif font-black text-celadon">文字版活動流程（可直接複製到教案、LINE 或簡報）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">下方內容會隨您的課文、遊戲、人數與時間自動同步，也可以直接在框內手動修改。</p>
+        </div>
+        <button type="button" onclick="copyPlainTextPlan()" class="px-5 py-2.5 rounded-xl bg-champagne hover:bg-[#9A4607] text-white text-xs sm:text-sm font-black shadow-sm transition cursor-pointer">
+          📋 一鍵複製純文字
+        </button>
+      </div>
+
+      <textarea id="plainTextOutput" rows="16" class="w-full p-4 rounded-xl bg-[#FBF9F4] border border-stonewarm text-xs sm:text-sm leading-relaxed text-ink font-sans focus:bg-white focus:border-celadon focus:outline-none"></textarea>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 內建 3 組 0 起點／初級常見課文預設
+    // =========================================================================
+    const PRESETS = {
+      nightmarket: {
+        theme: "逛夜市・基本認識與問價",
+        text: "這是臭豆腐，那是珍珠奶茶。一杯珍珠奶茶五十元，一份雞排八十元。請問這個多少錢？我要一個芒果冰，謝謝！",
+        items: ["臭豆腐", "珍珠奶茶", "雞排", "芒果冰"],
+        grammar: ["這是…，那是…", "請問…多少錢？", "我要一個…"],
+        itemKeywords: ["臭豆腐", "珍珠奶茶", "雞排", "芒果冰", "蚵仔煎", "地瓜球", "大腸包小腸", "木瓜牛奶", "胡椒餅", "滷味"],
+        grammarKeywords: ["這是…，那是…", "多少錢", "我要一個", "一杯", "一份", "謝謝"]
+      },
+      drink: {
+        theme: "點飲料・品項與甜度冰塊",
+        text: "你好，我要一杯紅茶，半糖去冰。請問你要喝什麼？我要一杯珍珠奶茶，不要太甜，少冰，謝謝！",
+        items: ["紅茶", "珍珠奶茶", "半糖", "去冰", "少冰"],
+        grammar: ["我要一杯…", "請問你要喝什麼？", "不要太甜"],
+        itemKeywords: ["紅茶", "綠茶", "珍珠奶茶", "烏龍茶", "半糖", "微糖", "無糖", "去冰", "少冰", "正常冰"],
+        grammarKeywords: ["我要一杯", "你要喝什麼", "不要太甜", "半糖去冰", "請問"]
+      },
+      intro: {
+        theme: "基本自我介紹・姓名與國籍",
+        text: "你好，我叫小美，我是台灣人。請問你叫什麼名字？你是哪國人？很高興認識你！",
+        items: ["你好", "台灣人", "名字", "哪國人", "認識"],
+        grammar: ["我叫…", "我是…人", "你叫什麼名字？"],
+        itemKeywords: ["你好", "台灣人", "美國人", "日本人", "名字", "哪國人", "學生", "老師"],
+        grammarKeywords: ["我叫", "我是", "你叫什麼名字", "你是哪國人", "很高興認識你"]
+      }
+    };
+
+    // =========================================================================
+    // 2. 6 種 0 起點／初級形成性評量遊戲模式
+    // =========================================================================
+    const GAME_MODES = [
+      {
+        id: "listen_point",
+        icon: "👂",
+        name: "聽音指圖／舉牌搶答",
+        shortDesc: "測聽力辨識：聽得懂嗎？",
+        getGoal(items, grammar) {
+          return `測驗學生是否能「聽辨」本課核心生詞（${items}），不需要馬上說出長句子，重點是建立音與義的連結。`;
+        },
+        rotationLabel: "全班同步聽辨・可由學生輪流當小老師唸題",
+        getGrouping(total) {
+          if (total <= 6) {
+            return {
+              headline: `全班 ${total} 人各自舉手或指圖片`,
+              note: "人數少很適合老師直接站在前面念詞，全員立刻同步比出數字 1、2、3 或指白板上的圖，1 秒就能看出誰還沒聽懂。",
+              boxes: [{ title: "全班個人作答", people: total, tag: "S" }]
+            };
+          }
+          const teams = total <= 12 ? 2 : 3;
+          const base = Math.floor(total / teams);
+          const rem = total % teams;
+          const boxes = [];
+          for (let i = 1; i <= teams; i++) {
+            boxes.push({ title: `第 ${i} 隊`, people: base + (i <= rem ? 1 : 0), tag: "T" });
+          }
+          const note = rem !== 0 ? `奇數提醒：人數不完全一樣沒關係，改成「計分制」或個人比手勢 1/2/3/4 搶答，每位學生都能被測到！` : `剛好分成 ${teams} 隊，每隊派 1 位代表上台搶拍白板字卡，後面隊員可以幫忙加油。`;
+          return { headline: `分成 ${teams} 隊搶答（每隊 ${base}${rem > 0 ? "–" + (base + 1) : ""} 人）`, note, boxes };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(2, Math.round(d * 0.2));
+          const t2 = Math.max(4, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "白板編號＋帶唸一次", desc: `在白板寫上生詞或貼圖並標號 1、2、3、4（${items}）。老師用肢體動作帶全班唸 2 遍，確認大家都知道每個號碼代表什麼。` },
+            { time: `${t1}–${t1 + t2} 分`, title: "聽音比數字／搶拍挑戰", desc: `老師隨機唸出生詞或短句（例如含「${grammar.split("、")[0] || "我要一杯"}」），學生閉眼或同步比出對應數字，也可以請聽懂的學生輪流唸題考大家。` },
+            { time: `${t1 + t2}–${d} 分`, title: "快速驗收最容易搞混的詞", desc: "老師故意加快速度唸 2 個發音很像的詞，馬上抓出全班最常選錯的項目，再帶唸 3 遍收尾。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：直接指著白板「1＝珍珠奶茶」，唸兩遍後做出「豎起 1 根手指」的動作，再比「？」眼神掃視全班，學生 1 秒就懂怎麼玩。",
+          shy: "讓害羞或程度較慢的學生「在胸前比數字」或「用手指指桌上課本」，不需要站上台或大聲喊，大幅降低 0 起點焦慮。",
+          spot: "全班舉手時，如果有人「慢半拍偷看隔壁再舉手」，就是還沒聽懂的訊號！老師只要笑笑記在心裡，下一題多重複一次該詞即可。",
+          wrapup: "最後 2 分鐘倒過來玩：老師只比數字，讓全班一起大聲唸出對應的中文，確認大家不只「聽得懂」還能「唸出來」。"
+        }
+      },
+      {
+        id: "ball_qa",
+        icon: "🏐",
+        name: "傳球接力・一問一答",
+        shortDesc: "測句型套用：會換詞嗎？",
+        getGoal(items, grammar) {
+          return `測驗學生是否能把本課生詞（${items}）正確套進短句型（${grammar}）裡完成一問一答。`;
+        },
+        rotationLabel: "接到球的人回答並拋給下一位",
+        getGrouping(total) {
+          if (total <= 12) {
+            return {
+              headline: `全班 ${total} 人圍成 1 個大圓圈`,
+              note: "人數適中，大家看得到彼此，用軟球或揉成一團的廢紙就能直接傳接，沒人能躲在角落不開口。",
+              boxes: [{ title: "全班大圓圈", people: total, tag: "○" }]
+            };
+          }
+          const circles = total <= 22 ? 2 : 3;
+          const base = Math.floor(total / circles);
+          const rem = total % circles;
+          const boxes = [];
+          for (let i = 1; i <= circles; i++) {
+            boxes.push({ title: `第 ${i} 小圈`, people: base + (i <= rem ? 1 : 0), tag: "○" });
+          }
+          return { headline: `分成 ${circles} 個小圓圈同時傳球`, note: "人數較多時拆成小圈，可以避免學生等太久放空，每個人開口練習次數直接翻倍！", boxes };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(2, Math.round(d * 0.2));
+          const t2 = Math.max(4, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "白板貼出「固定問句與填空答句」", desc: `在白板寫上今天只練的 1 組對話（如：「${grammar}」），旁邊列出可替換的詞（${items}），老師先對著空氣自己問自己答示範 1 次。` },
+            { time: `${t1}–${t1 + t2} 分`, title: "傳球接力問答", desc: "老師丟球給 A 並問問題，A 用白板句型換詞回答後，再把球丟給 B 並問同一個問題。提醒大家「不能重複剛剛同學講過的詞」。" },
+            { time: `${t1 + t2}–${d} 分`, title: "加速挑戰／擦掉一半提示", desc: "看大家熟悉了，擦掉白板上一半的拼音或提示，再快節奏傳一輪，檢驗是否真的記住了。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：老師把球丟給程度較好（或坐第一排）的學生，先自己指著白板念「問句」，再用手勢引導學生看著白板念「答句」。",
+          shy: "允許 0 起點學生「看白板唸」，重點是敢開口發出完整句子；如果卡住 3 秒，全班一起輕聲幫他唸開頭兩個字救場。",
+          spot: "觀察誰接到球時「只唸單字不唸完整句型」或「直接卡住」，老師記下那個詞，最後全班一起帶唸 2 遍。",
+          wrapup: "結束前用「抽查最後 3 個人」快速問一次，讓全班在輕鬆的掌聲中完成今天的句型驗收。"
+        }
+      },
+      {
+        id: "tic_tac_toe",
+        icon: "⭕",
+        name: "九宮格 O / X 挑戰",
+        shortDesc: "測認讀開口：唸得出嗎？",
+        getGoal(items, grammar) {
+          return `測驗學生是否能「認讀」本課漢字／詞彙（${items}）並正確唸出或造出簡短句子。`;
+        },
+        rotationLabel: "O 隊與 X 隊輪流選格唸詞連線",
+        getGrouping(total) {
+          const teamA = Math.ceil(total / 2);
+          const teamB = total - teamA;
+          const note = total % 2 === 1 ? "奇數提醒：兩隊人數差 1 人完全沒關係，只要輪流派不同組員舉手答題即可！" : `剛好分成 O 隊（${teamA} 人）與 X 隊（${teamB} 人），對抗感強又不需要印任何道具。`;
+          return {
+            headline: `全班分成 O 隊（${teamA} 人）vs X 隊（${teamB} 人）`,
+            note,
+            boxes: [
+              { title: "O 隊", people: teamA, tag: "O" },
+              { title: "X 隊", people: teamB, tag: "X" }
+            ]
+          };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(2, Math.round(d * 0.18));
+          const t2 = Math.max(4, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "白板畫 3×3 九宮格（只寫漢字）", desc: `老師在白板畫九宮格，把本課生詞（${items}）填入格子中（程度較初級可保留小字拼音，稍微熟悉就把拼音擦掉）。` },
+            { time: `${t1}–${t1 + t2} 分`, title: "兩隊輪流選格唸詞／造短句", desc: `O 隊先選一格，必須正確唸出該格詞彙（或套入「${grammar.split("、")[0] || "我要…"}」），唸對才能畫上 O！換 X 隊挑戰。` },
+            { time: `${t1 + t2}–${d} 分`, title: "擦掉全部拼音再玩 1 局", desc: "第一局連線後，鼓勵大家挑戰「無拼音漢字版」，快速評量學生是真的認識字還是只會唸拼音。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：老師直接在白板畫出 `#` 字形，自己指著一格唸出中文，然後開心畫一個大大的「O」，學生瞬間就會玩。",
+          shy: "允許同隊隊員在「3 秒內小聲提示」，由選格的同學大聲唸出來，團隊合作感強、不怕答錯丟臉。",
+          spot: "觀察哪些格子「兩隊都不敢選」——那些格子通常就是全班最不熟、發音最難的詞彙，下課前一定要重點複習！",
+          wrapup: "不管哪隊贏，最後全班一起把「沒有被選到」或「剛剛唸錯」的格子大聲齊唸兩遍，確保零死角。"
+        }
+      },
+      {
+        id: "match_walk",
+        icon: "🤝",
+        name: "找朋友・配對走動",
+        shortDesc: "測問答配對：能簡單互動嗎？",
+        getGoal(items, grammar) {
+          return `測驗學生是否能在真實走動中，主動開口說出 1 句問句或答句（${grammar}），找到跟自己配對成功的同學。`;
+        },
+        rotationLabel: "走動互問直到找到配對夥伴",
+        getGrouping(total) {
+          const pairs = Math.floor(total / 2);
+          const isOdd = total % 2 === 1;
+          const boxes = [
+            { title: "拿「問題／詞彙」", people: pairs, tag: "A" },
+            { title: "拿「回答／意義」", people: pairs, tag: "B" }
+          ];
+          if (isOdd) boxes.push({ title: "老師親自搭檔", people: 1, tag: "★" });
+          const note = isOdd ? "奇數提醒：多出的 1 位學生剛好可以跟老師配對，老師順便第一線檢核他的發音！" : `剛好分成 ${pairs} 組配對，一人一張紙條或直接在筆記本寫下一個詞就能開始走動。`;
+          return { headline: `全班配對成 ${pairs} 組（走動互動）${isOdd ? "＋老師搭檔 1 人" : ""}`, note, boxes };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(2, Math.round(d * 0.2));
+          const t2 = Math.max(4, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "分配題目（便利貼或白板指定）", desc: `一半學生拿到問句或詞彙（${items}），另一半拿到對應的答案或圖片，提醒大家「只能用嘴巴唸出來，不能直接給別人看」。` },
+            { time: `${t1}–${t1 + t2} 分`, title: "站起來找朋友對暗號", desc: `學生用「${grammar}」互相問答，找到覺得最合拍的夥伴後，兩人一起走到老師面前唸給老師聽驗收。` },
+            { time: `${t1 + t2}–${d} 分`, title: "配對大公開", desc: "每一組依序大聲唸出自己的一問一答，全班判斷「對不對？」一起拍手過關。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：老師把手上的詞遮住，走到一位學生面前大聲唸出自己的句子，再把耳朵湊過去聽對方的句子，做出「配對成功擊掌」或「不對搖頭」的動作。",
+          shy: "教室走動吵雜時，害羞的學生反而不怕別人聽到自己的聲音！如果還是不敢開口，老師幫他牽線介紹第一位同學即可。",
+          spot: "規定「不能直接給對方看紙條」；如果有學生走來走去很久還找不到人，老師靠近聽一下他怎麼唸，通常就是發音或聲調偏掉了。",
+          wrapup: "配對成功的人可以把紙條交換，趁還有 3 分鐘再玩第 2 輪，確保每個人不只會唸自己那一張。"
+        }
+      },
+      {
+        id: "true_false",
+        icon: "👍",
+        name: "O / X 真假快問快答",
+        shortDesc: "測理解判斷：聽懂意思嗎？",
+        getGoal(items, grammar) {
+          return `測驗學生是否真的「聽懂句意」（而不只是會唸拼音），能快速判斷課文相關短句（${items}）的對錯。`;
+        },
+        rotationLabel: "全班同步雙手比 O（對）或 X（錯）",
+        getGrouping(total) {
+          return {
+            headline: `全班 ${total} 人原地同步比 O / X`,
+            note: "完全不怕奇數人數、不用搬動桌椅！全班一起動作，3 分鐘內就能快速測完 10 個句子。",
+            boxes: [{ title: "全班原地同步作答", people: total, tag: "O/X" }]
+          };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(2, Math.round(d * 0.2));
+          const t2 = Math.max(4, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "練習手勢 O 與 X", desc: "老師帶全班一起用手臂比出大 O（對）和大 X（錯），先出 1 題超級簡單的暖身題（如指著門說「這是桌子」）。" },
+            { time: `${t1}–${t1 + t2} 分`, title: "真假句子快問快答", desc: `老師依課文內容（${items}、${grammar}）唸出 6–8 個有對有錯的句子，喊「一、二、三！」大家同時比出 O 或 X。` },
+            { time: `${t1 + t2}–${d} 分`, title: "進階小挑戰：改錯", desc: "遇到答案是「X」的句子，請全班（或隨機點 1 位學生）試著說出正確的詞來把句子改對。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：老師拿起自己的課本說「這是水！」，接著自己皺眉比大 X 搖頭；再拿起水瓶說「這是水！」，笑著比大 O 點頭。",
+          shy: "大家同時閉眼比手勢最保護自尊心！沒有人知道別人比什麼，只有老師一眼能看到全班的真實理解度。",
+          spot: "如果有超過三分之一的人在同一題比錯，代表那個語法或句意（例如否定詞「不要」「沒有」）全班還沒真正內化，立刻停下來再演一次！",
+          wrapup: "最後把今天大家錯最多的 2 個句子重新唸 1 遍，讓全班大聲一起比出正確的 O 或 X 結束。"
+        }
+      },
+      {
+        id: "exit_ticket",
+        icon: "🚪",
+        name: "老師當關主・1 句話過關",
+        shortDesc: "測獨立輸出：下課驗收",
+        getGoal(items, grammar) {
+          return `作為下課前 5–10 分鐘的「個人獨立輸出」總驗收，確認每位學生都能不靠同學提示，用 ${grammar} 說出 1 句話。`;
+        },
+        rotationLabel: "依序排隊到老師面前講 1 句話過關",
+        getGrouping(total) {
+          const isLarge = total > 15;
+          return {
+            headline: isLarge ? `分 2 條線排隊（老師＋小助教／已過關同學當關主）` : `全班 ${total} 人依序單線闖關`,
+            note: isLarge ? "人數超過 15 人時，前 2 位已經過關的學生可以幫老師當副關主，節省排隊時間。" : "每位學生只需要講 1 句話（約 10–15 秒），老師能 100% 親耳聽到每個人的真實程度！",
+            boxes: isLarge ? [
+              { title: "老師關主線", people: Math.ceil(total / 2), tag: "★" },
+              { title: "已過關副關主線", people: Math.floor(total / 2), tag: "✓" }
+            ] : [
+              { title: "依序排隊闖關", people: total, tag: "S" }
+            ]
+          };
+        },
+        getTimeline(d, items, grammar) {
+          const t1 = Math.max(2, Math.round(d * 0.2));
+          const t3 = Math.max(1, Math.round(d * 0.15));
+          const t2 = Math.max(5, d - t1 - t3);
+          return [
+            { time: `0–${t1} 分`, title: "公布過關條件（只要 1 句話）", desc: `老師在白板寫上今天最核心的句型骨架（${grammar}）與可選詞彙（${items}），告訴學生只要能成功用中文點餐／回答 1 句就能過關。` },
+            { time: `${t1}–${t1 + t2} 分`, title: "排隊 1 對 1 驗收", desc: "老師當老闆／關主，學生一個一個上前說出自己想講的那 1 句話。講完就可以收拾書包或回到座位幫同學加油。" },
+            { time: `${t1 + t2}–${d} 分`, title: "正向鼓勵與收尾", desc: "跟還沒完全講順的學生輕聲再帶唸 1 次，讓每位學生都是帶著「我會講這句中文了！」的成就感離開教室。" }
+          ];
+        },
+        tips: {
+          demo: "零英語示範：老師站在教室門口或講台旁，比出手勢「排隊 → 跟我說一句話 → 擊掌 → 過關！」。",
+          shy: "排隊時允許學生先在座位上小聲練習或問旁邊同學；到老師面前卡住時，老師給 1 秒口型提示幫他順過去。",
+          spot: "這是最準確的個人診斷！老師拿一張小紙條，只要聽到明顯聲調錯誤或語序顛倒，就悄悄寫下名字與詞，當作下一堂課的複習重點。",
+          wrapup: "把「過關」變成溫馨的擊掌或一句「太棒了！」，0 起點學生會非常期待每一堂課的最後 5 分鐘。"
+        }
+      }
+    ];
+
+    let currentPresetKey = "nightmarket";
+    let currentGameModeId = "listen_point";
+    let itemsList = [];
+    let grammarList = [];
+
+    // -------------------------------------------------------------------------
+    // 初始化與介面渲染
+    // -------------------------------------------------------------------------
+    function renderGameModeButtons() {
+      const grid = document.getElementById("gameModesGrid");
+      grid.innerHTML = "";
+      GAME_MODES.forEach(m => {
+        const isActive = m.id === currentGameModeId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isActive
+          ? "text-left p-3 rounded-xl bg-celadon text-ivory border border-celadon shadow-sm cursor-pointer transition"
+          : "text-left p-3 rounded-xl bg-ivory hover:bg-celadon-soft text-ink border border-stonewarm cursor-pointer transition";
+        btn.innerHTML = `
+          <div class="text-base mb-0.5">${m.icon}</div>
+          <div class="text-xs font-black leading-snug">${m.name}</div>
+          <div class="text-[10px] mt-0.5 ${isActive ? 'text-teal-100' : 'text-slate-500'} leading-tight">${m.shortDesc}</div>
+        `;
+        btn.onclick = () => {
+          currentGameModeId = m.id;
+          renderGameModeButtons();
+          generateActivityPlan(true);
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function loadPreset(key) {
+      currentPresetKey = key;
+      const p = PRESETS[key];
+      document.getElementById("scenarioTheme").value = p.theme;
+      document.getElementById("lessonTextarea").value = p.text;
+      itemsList = [...p.items];
+      grammarList = [...p.grammar];
+
+      ["nightmarket", "drink", "intro"].forEach(k => {
+        const btn = document.getElementById(`presetBtn-${k}`);
+        if (k === key) {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-celadon text-ivory border-celadon shadow-sm";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-ivory text-ink border-stonewarm hover:border-celadon";
+        }
+      });
+
+      renderTags();
+      generateActivityPlan(false);
+    }
+
+    function syncStudentCount(val) {
+      let n = parseInt(val, 10);
+      if (isNaN(n)) n = 12;
+      n = Math.max(2, Math.min(30, n));
+      document.getElementById("studentCountSlider").value = n;
+      document.getElementById("studentCountInput").value = n;
+      generateActivityPlan(false);
+    }
+
+    function syncDuration(val) {
+      let d = parseInt(val, 10);
+      if (isNaN(d)) d = 20;
+      d = Math.max(10, Math.min(40, d));
+      document.getElementById("durationSlider").value = d;
+      document.getElementById("durationInput").value = d;
+      generateActivityPlan(false);
+    }
+
+    function renderTags() {
+      const itemsBox = document.getElementById("itemsTagsContainer");
+      itemsBox.innerHTML = "";
+      itemsList.forEach((item, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-celadon-border text-celadon text-xs font-bold";
+        chip.innerHTML = `<span>${item}</span><button type="button" onclick="removeItemTag(${idx})" class="text-slate-400 hover:text-rose-600 cursor-pointer leading-none">×</button>`;
+        itemsBox.appendChild(chip);
+      });
+
+      const grammarBox = document.getElementById("grammarTagsContainer");
+      grammarBox.innerHTML = "";
+      grammarList.forEach((g, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-champagne-soft border border-champagne-border text-[#92400E] text-xs font-bold";
+        chip.innerHTML = `<span>${g}</span><button type="button" onclick="removeGrammarTag(${idx})" class="text-slate-400 hover:text-rose-600 cursor-pointer leading-none">×</button>`;
+        grammarBox.appendChild(chip);
+      });
+    }
+
+    function addItemTag() {
+      const input = document.getElementById("newItemInput");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!itemsList.includes(val)) itemsList.push(val);
+      input.value = "";
+      renderTags();
+      generateActivityPlan(false);
+    }
+
+    function removeItemTag(idx) {
+      itemsList.splice(idx, 1);
+      renderTags();
+      generateActivityPlan(false);
+    }
+
+    function addGrammarTag() {
+      const input = document.getElementById("newGrammarInput");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!grammarList.includes(val)) grammarList.push(val);
+      input.value = "";
+      renderTags();
+      generateActivityPlan(false);
+    }
+
+    function removeGrammarTag(idx) {
+      grammarList.splice(idx, 1);
+      renderTags();
+      generateActivityPlan(false);
+    }
+
+    function autoExtractFromText() {
+      const text = document.getElementById("lessonTextarea").value || "";
+      const p = PRESETS[currentPresetKey];
+      const foundItems = p.itemKeywords.filter(k => text.includes(k));
+      const foundGrammar = p.grammarKeywords.filter(k => k.split("…").every(part => text.includes(part)));
+
+      if (foundItems.length > 0) itemsList = Array.from(new Set(foundItems));
+      if (foundGrammar.length > 0) grammarList = Array.from(new Set(foundGrammar));
+      renderTags();
+      generateActivityPlan(true);
+      showToast(`已重新抓取 ${itemsList.length} 個詞彙與 ${grammarList.length} 個句型！`);
+    }
+
+    // -------------------------------------------------------------------------
+    // 生成分組、流程、老師小撇步與純文字版教案
+    // -------------------------------------------------------------------------
+    function generateActivityPlan(notify = false) {
+      const n = parseInt(document.getElementById("studentCountInput").value, 10) || 12;
+      const d = parseInt(document.getElementById("durationInput").value, 10) || 20;
+      const theme = document.getElementById("scenarioTheme").value.trim() || "0 起點評量遊戲";
+      const mode = GAME_MODES.find(m => m.id === currentGameModeId) || GAME_MODES[0];
+
+      const itemsStr = itemsList.length > 0 ? itemsList.join("、") : "本課核心生詞";
+      const grammarStr = grammarList.length > 0 ? grammarList.join("、") : "本課基礎短句";
+      const goalStr = mode.getGoal(itemsStr, grammarStr);
+
+      // 摘要列與評量目標
+      document.getElementById("summaryModeText").textContent = mode.name;
+      document.getElementById("summaryCountText").textContent = n;
+      document.getElementById("summaryDurationText").textContent = d;
+      document.getElementById("assessmentGoalText").textContent = goalStr;
+      const grouping = mode.getGrouping(n);
+      document.getElementById("groupingHeadline").textContent = grouping.headline;
+      document.getElementById("groupingSubNote").textContent = grouping.note;
+      document.getElementById("rotationBadge").textContent = mode.rotationLabel;
+
+      const visualGrid = document.getElementById("classroomVisualGrid");
+      visualGrid.innerHTML = "";
+      grouping.boxes.forEach(b => {
+        const card = document.createElement("div");
+        card.className = "p-3.5 rounded-xl bg-celadon-soft border border-celadon-border";
+        const shownCount = Math.min(b.people, 10);
+        const dots = Array.from({ length: shownCount }, (_, i) =>
+          `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-celadon text-white text-[11px] font-bold">${b.tag}${b.tag === "★" ? "" : (i + 1)}</span>`
+        ).join("") + (b.people > 10 ? `<span class="text-xs font-bold text-celadon ml-1">+${b.people - 10}</span>` : "");
+        card.innerHTML = `
+          <div class="text-xs font-black text-celadon mb-1.5">${b.title}（${b.people} 人）</div>
+          <div class="flex flex-wrap gap-1 items-center">${dots}</div>
+        `;
+        visualGrid.appendChild(card);
+      });
+
+      // 2. 時間軸活動流程
+      const timeline = mode.getTimeline(d, itemsStr, grammarStr);
+      const timelineBox = document.getElementById("timelineContainer");
+      timelineBox.innerHTML = "";
+      timeline.forEach((step, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex gap-4 items-start";
+        row.innerHTML = `
+          <div class="w-20 shrink-0 text-right">
+            <span class="inline-block px-2 py-1 rounded-lg bg-celadon text-ivory text-[11px] font-black">${step.time}</span>
+          </div>
+          <div class="flex-1 pb-4 ${idx < timeline.length - 1 ? 'border-b border-[#EFEAE0]' : ''}">
+            <h4 class="text-sm font-black text-ink mb-1">${step.title}</h4>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${step.desc}</p>
+          </div>
+        `;
+        timelineBox.appendChild(row);
+      });
+      // 3. 給老師的帶課建議與評量小撇步
+      document.getElementById("tipsModeTitle").textContent = mode.name;
+      const tipsGrid = document.getElementById("teacherTipsGrid");
+      const tipCards = [
+        { label: "零英語怎麼示範規則", icon: "🤲", color: "bg-celadon-soft border-celadon-border text-celadon", text: mode.tips.demo },
+        { label: "害羞學生怎麼帶", icon: "🌱", color: "bg-champagne-soft border-champagne-border text-[#92400E]", text: mode.tips.shy },
+        { label: "怎麼快速抓出誰不會", icon: "👀", color: "bg-ivory border-stonewarm text-ink", text: mode.tips.spot },
+        { label: "收尾總結方式", icon: "🏁", color: "bg-celadon-soft border-celadon-border text-celadon", text: mode.tips.wrapup }
+      ];
+      tipsGrid.innerHTML = tipCards.map(t => `
+        <div class="p-4 rounded-xl border ${t.color} space-y-1.5">
+          <div class="text-xs sm:text-sm font-black flex items-center gap-1.5"><span>${t.icon}</span><span>${t.label}</span></div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">${t.text}</p>
+        </div>
+      `).join("");
+
+      // 4. 獨立文字版活動流程（可一鍵複製）
+      const plainText = [
+        `【活動主題】${theme}`,
+        `【評量遊戲】${mode.name}`,
+        `【評量目標】${goalStr}`,
+        `【班級人數與時間】${n} 人 ／ ${d} 分鐘`,
+        `【建議分組】${grouping.headline}`,
+        `（說明：${grouping.note}）`,
+        ``,
+        `【評量生詞／短詞】${itemsStr}`,
+        `【評量句型／結構】${grammarStr}`,
+        ``,
+        `【3 步驟課堂評量流程】`,
+        ...timeline.map(s => `- ${s.time}｜${s.title}：${s.desc}`),
+        ``,
+        `【給老師的帶課建議與評量小撇步】`,
+        `1. 零英語怎麼示範：${mode.tips.demo}`,
+        `2. 害羞學生怎麼帶：${mode.tips.shy}`,
+        `3. 怎麼快速抓出誰不會：${mode.tips.spot}`,
+        `4. 收尾總結方式：${mode.tips.wrapup}`
+      ].join("\n");
+
+      document.getElementById("plainTextOutput").value = plainText;
+
+      if (notify) {
+        showToast(`已切換為「${mode.name}」，評量目標與文字版已同步更新！`);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 一鍵複製純文字
+    // -------------------------------------------------------------------------
+    function copyPlainTextPlan() {
+      const ta = document.getElementById("plainTextOutput");
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      try {
+        document.execCommand("copy");
+        showToast("已複製純文字活動流程！可直接貼到 LINE、Word 或簡報。", "✅");
+      } catch (_) {
+        showToast("複製失敗，請手動全選文字後按 Ctrl+C。", "⚠️");
+      }
+    }
+
+    // Toast 提示
+    function showToast(msg, icon = "✦") {
+      const banner = document.getElementById("toastBanner");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastMessage").textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add("hidden"), 3500);
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+    }
+
+    // 啟動初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      renderGameModeButtons();
+      loadPreset("nightmarket");
+    });
+  </script>
+</body>
+</html>

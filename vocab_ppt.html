@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通用華語生詞簡報提示詞生成器｜全教材通用・嚴格防超綱</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入思源黑體與 Inter 字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                        mono: ['"Consolas"', '"Monaco"', '"Noto Sans TC"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            600: '#2b547e',
+                            700: '#24476b',
+                            800: '#1e3a5f',
+                            900: '#102a43',
+                        },
+                        sage: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        },
+                        paper: {
+                            50: '#FAF8F5',
+                            100: '#F4F0E8',
+                            200: '#E8E0D4',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F4F0E8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #C8BFA8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1e3a5f; }
+    </style>
+</head>
+<body class="bg-paper-100 text-slate-800 antialiased min-h-screen p-3 sm:p-5 overflow-x-hidden">
+
+<div class="max-w-7xl mx-auto">
+    <!-- 頂部教師工作台標頭 -->
+    <header class="bg-gradient-to-r from-navy-900 via-navy-800 to-sage-800 text-white rounded-2xl p-5 sm:p-6 mb-5 shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-wide">📚 通用華語生詞簡報提示詞生成器</h1>
+                <span class="bg-white/20 border border-white/30 text-xs font-bold px-3 py-1 rounded-full">全教材通用・教師自由輸入・嚴格防超綱</span>
+            </div>
+            <p class="text-navy-100 text-xs sm:text-sm mt-1.5">
+                不綁定任何特定課本或課次｜支援批次貼上與單詞精修｜內建 TBCL／CEFR 防超綱白名單鎖定與即時視覺媒介預判
+            </p>
+        </div>
+
+        <!-- 頂部操作按鈕：檢視原版缺點與改進 + 跨教材通用快速範例 -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleAuditModal()" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                <span>🔍</span>
+                <span>檢視原版缺點與本次改進</span>
+            </button>
+            <button type="button" onclick="loadSampleSet('beginner')" class="bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                🌱 初級範例
+            </button>
+            <button type="button" onclick="loadSampleSet('intermediate')" class="bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                🌿 中級範例
+            </button>
+            <button type="button" onclick="loadSampleSet('advanced')" class="bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                🌳 高級範例
+            </button>
+        </div>
+    </header>
+
+    <!-- 雙欄主工作區 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ========================================================= -->
+        <!-- 左側控制面板（6 欄）：四大清晰模組化設定 -->
+        <!-- ========================================================= -->
+        <div class="lg:col-span-6 space-y-5 min-w-0">
+
+            <!-- ******************************************************* -->
+            <!-- 模組 ①：目標生詞輸入與逐詞視覺媒介診斷 -->
+            <!-- ******************************************************* -->
+            <section class="bg-paper-50 rounded-2xl p-5 shadow-sm border border-paper-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-navy-100">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span class="bg-navy-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">1</span>
+                        <span>目標生詞輸入與逐詞視覺媒介診斷</span>
+                    </h2>
+                    <span id="wordCountBadge" class="text-xs font-bold bg-sage-100 text-sage-800 border border-sage-200 px-2.5 py-1 rounded-full">
+                        已收錄 0 個生詞
+                    </span>
+                </div>
+
+                <!-- 批次貼上生詞工作區 -->
+                <div class="p-3.5 rounded-xl bg-white border border-navy-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <label for="batchVocabInput" class="text-xs sm:text-sm font-bold text-navy-900">
+                            ✍️ 批次輸入目標生詞（一行一個，或用頓號、逗號、空格分隔）：
+                        </label>
+                        <button type="button" onclick="clearAllVocab()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                            清空全部生詞
+                        </button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <textarea id="batchVocabInput" rows="2" placeholder="例如：打折、發票、退換、刷卡、預付卡、熬夜、畢竟（輸入後按右側加入，系統自動解析並預判最適合的圖片／影片／對話媒介）" class="flex-1 rounded-xl border border-slate-300 bg-paper-50/60 focus:bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-navy-600 outline-none resize-y"></textarea>
+                        <button type="button" onclick="parseAndAddBatch()" class="sm:w-28 bg-navy-800 hover:bg-navy-900 active:scale-95 text-white text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl shadow-2xs transition cursor-pointer shrink-0 flex items-center justify-center">
+                            ＋ 解析加入
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 逐詞視覺媒介預判與單詞精修卡片列表 -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-700">
+                            🎯 目標生詞清單（點擊「展開精修」可個別填寫拼音、搭配詞、近義詞與原句）：
+                        </span>
+                    </div>
+                    <div id="vocabCardsList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- 由 JS 動態生成生詞卡片 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ******************************************************* -->
+            <!-- 模組 ②：程度上限與防超綱詞彙邊界鎖定 -->
+            <!-- ******************************************************* -->
+            <section class="bg-paper-50 rounded-2xl p-5 shadow-sm border border-paper-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-navy-100">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span class="bg-navy-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">2</span>
+                        <span>程度上限與防超綱詞彙邊界鎖定</span>
+                    </h2>
+                    <span class="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                        🛡️ i+1 防超綱鐵律
+                    </span>
+                </div>
+
+                <!-- 學生目標能力等級上限 + 教材/單元備註 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-7">
+                        <label for="proficiencyCeiling" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                            📊 學生能力等級上限（TBCL / CEFR / TOCFL）*：
+                        </label>
+                        <select id="proficiencyCeiling" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:border-navy-600 outline-none">
+                            <option value="TBCL 1 級 / CEFR A1 / TOCFL 準備級（約 500 基礎高頻詞內）">TBCL 1 級 / CEFR A1 / TOCFL 準備級</option>
+                            <option value="TBCL 2 級 / CEFR A2 / TOCFL 入門級（約 1,000 基礎生活詞內）">TBCL 2 級 / CEFR A2 / TOCFL 入門級</option>
+                            <option value="TBCL 3 級 / CEFR A2+ / TOCFL 基礎級（約 1,800 日常詞內）">TBCL 3 級 / CEFR A2+ / TOCFL 基礎級</option>
+                            <option value="TBCL 4 級 / CEFR B1 / TOCFL 進階級（約 3,000 詞內，禁用冷僻成語）" selected>TBCL 4 級 / CEFR B1 / TOCFL 進階級</option>
+                            <option value="TBCL 5 級 / CEFR B2 / TOCFL 高階級（約 5,000 詞內，可用評論與書面語）">TBCL 5 級 / CEFR B2 / TOCFL 高階級</option>
+                            <option value="TBCL 6–7 級 / CEFR C1–C2 / TOCFL 流利級（可用專業與抽象語彙）">TBCL 6–7 級 / CEFR C1–C2 / TOCFL 流利級</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label for="textbookNote" class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                            📚 自訂教材／課次備註（選填）：
+                        </label>
+                        <input type="text" id="textbookNote" value="" oninput="autoGenerate()" placeholder="例：時代華語二 L4 / 自編商務單元" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-navy-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- 已學詞彙白名單／禁超綱範圍輸入框 -->
+                <div class="p-3.5 rounded-xl bg-navy-50/70 border border-navy-200 space-y-2.5">
+                    <div>
+                        <label for="whitelistVocab" class="block text-xs font-bold text-navy-900 mb-1">
+                            🛡️ 本課已學詞彙白名單／禁超綱範圍（選填，貼入學生已學詞彙或冊別上限）：
+                        </label>
+                        <textarea id="whitelistVocab" rows="2" oninput="autoGenerate()" placeholder="例：外套、百貨公司、週年慶、現金、店員、客人、便宜、貴、合適（AI 編寫例句與練習題時，將優先使用這些已學詞彙，絕不擅自加入超綱難詞）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 leading-relaxed focus:border-navy-600 outline-none resize-y"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <label class="flex items-start gap-2 p-2.5 rounded-xl border border-navy-200 bg-white cursor-pointer">
+                            <input type="checkbox" id="strictNoOutOfSyllabus" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                            <div class="text-xs">
+                                <div class="font-bold text-navy-900">嚴禁超綱詞彙與冷僻成語</div>
+                                <div class="text-slate-500">若不得已用輔助詞，須明確加註說明</div>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-xl border border-navy-200 bg-white cursor-pointer">
+                            <input type="checkbox" id="strictSourceTag" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                            <div class="text-xs">
+                                <div class="font-bold text-navy-900">嚴格區分「教材原句 vs AI自編」</div>
+                                <div class="text-slate-500">杜絕 AI 偽造課文引句，未核對一律標註</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ******************************************************* -->
+            <!-- 模組 ③：簡報節奏試算與過載預警 -->
+            <!-- ******************************************************* -->
+            <section class="bg-paper-50 rounded-2xl p-5 shadow-sm border border-paper-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-navy-100">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span class="bg-navy-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">3</span>
+                        <span>簡報節奏試算與自動頁數規劃</span>
+                    </h2>
+                    <button type="button" onclick="applyRecommendedSlides()" class="text-xs font-bold text-navy-700 hover:text-navy-900 bg-navy-100 hover:bg-navy-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                        ✨ 一鍵套用建議頁數
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="teachMinutes" class="block text-xs font-bold text-slate-700 mb-1">⏱️ 教學時間（分鐘）：</label>
+                        <input type="number" id="teachMinutes" min="5" max="240" value="50" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="slideCount" class="block text-xs font-bold text-slate-700 mb-1">📑 預計簡報總頁數：</label>
+                        <input type="number" id="slideCount" min="4" max="100" value="16" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-navy-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="classSize" class="block text-xs font-bold text-slate-700 mb-1">👥 班級人數／班型：</label>
+                        <input type="text" id="classSize" value="10人小班" oninput="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-navy-600 outline-none">
+                    </div>
+                </div>
+
+                <!-- 即時節奏試算儀表板 + 過載黃燈預警 -->
+                <div id="pacingBox" class="p-3.5 rounded-xl bg-sage-50 border border-sage-200 text-xs space-y-1.5 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-sage-900">
+                        <span id="pacingMetrics">📊 節奏試算：平均每詞約 10.0 分鐘｜建議總頁數 16 頁</span>
+                        <span id="pacingStatusTag" class="px-2 py-0.5 rounded bg-sage-200 text-sage-900">✅ 節奏適中</span>
+                    </div>
+                    <p id="pacingAdvice" class="text-slate-700 leading-relaxed">
+                        每詞擁有充足的導入、搭配操練與形成性評量時間，無須塞入過多小字。
+                    </p>
+                </div>
+            </section>
+
+            <!-- ******************************************************* -->
+            <!-- 模組 ④：教學法細節與輸出格式配置 -->
+            <!-- ******************************************************* -->
+            <section class="bg-paper-50 rounded-2xl p-5 shadow-sm border border-paper-200 space-y-4">
+                <div class="pb-3 border-b-2 border-navy-100">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span class="bg-navy-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">4</span>
+                        <span>教學法細節與輸出平台格式配置</span>
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="targetPlatform" class="block text-xs font-bold text-slate-700 mb-1">🖥️ 目標簡報製作平台格式：</label>
+                        <select id="targetPlatform" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-navy-600 outline-none">
+                            <option value="PowerPoint (.pptx) 逐頁大綱與講者備忘錄（方便貼入 PPT 或搭配 Copilot）" selected>PowerPoint (.pptx) 逐頁大綱與講稿</option>
+                            <option value="Gamma.app 一鍵生成格式（含 --- 分頁符號與視覺卡片指令）">Gamma.app 一鍵生成（含 --- 分頁）</option>
+                            <option value="Canva 簡報（Docs to Deck 精簡視覺卡片與配圖 Prompt）">Canva 簡報（Docs to Deck 視覺卡片）</option>
+                            <option value="Google Slides 互動白板配置（預留學生書寫、配對與搶答區）">Google Slides 互動白板配置</option>
+                            <option value="Python (python-pptx) 完整可執行程式碼（執行後直接輸出 .pptx 實體檔案）">Python (python-pptx) 自動產檔程式碼</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="teachFocus" class="block text-xs font-bold text-slate-700 mb-1">🎯 本堂課核心教學重點：</label>
+                        <select id="teachFocus" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-navy-600 outline-none">
+                            <option value="全方位均衡（詞義理解 ＋ 搭配應用 ＋ 口語溝通）" selected>全方位均衡（理解＋搭配＋口語）</option>
+                            <option value="詞義辨析與高頻搭配詞（Collocations & Near-synonyms）">詞義辨析與高頻搭配詞</option>
+                            <option value="情境導入與口語溝通任務（Communicative Tasks）">情境導入與口語溝通任務</option>
+                            <option value="閱讀理解與篇章銜接應用">閱讀理解與篇章銜接應用</option>
+                            <option value="單元複習、易錯診斷與形成性評量">單元複習、易錯診斷與評量</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="langDisplay" class="block text-xs font-bold text-slate-700 mb-1">🌐 標音與媒介語顯示規則：</label>
+                        <select id="langDisplay" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-navy-600 outline-none">
+                            <option value="繁體中文 ＋ 漢語拼音（重點生詞與生難字標註拼音，不使用外語翻譯）" selected>繁體中文 ＋ 漢語拼音（沉浸式）</option>
+                            <option value="繁體中文 ＋ 台灣注音符號（適合華語中心密集班）">繁體中文 ＋ 台灣注音符號</option>
+                            <option value="繁體中文 ＋ 漢語拼音 ＋ 精準英文釋義對照（降低初學者焦慮）">繁體中文 ＋ 拼音 ＋ 英文輔助</option>
+                            <option value="純繁體中文（適合中高階學習者，訓練直接閱讀漢字）">純繁體中文（無拼音無外語）</option>
+                            <option value="簡體中文 ＋ 漢語拼音">簡體中文 ＋ 漢語拼音</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="visualStyle" class="block text-xs font-bold text-slate-700 mb-1">🎨 投影片視覺與配圖風格：</label>
+                        <select id="visualStyle" onchange="autoGenerate()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-navy-600 outline-none">
+                            <option value="台灣日常寫實攝影風（真實生活照片，100% 拒絕卡通與誇張插畫）" selected>台灣日常寫實攝影風（真實照片）</option>
+                            <option value="高調明亮商業教材風（乾淨整潔背景、動作與實物輪廓清晰）">高調明亮商業教材風</option>
+                            <option value="簡約資訊圖表風（適合數字比較、程度等級、反義詞對照）">簡約資訊圖表風（對比與數據）</option>
+                            <option value="極簡學術投影風（大字體高對比、每頁不超過 50 字）">極簡學術投影風</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 教學法細節勾選核取方塊 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-navy-50/40 cursor-pointer transition">
+                        <input type="checkbox" id="optCollocation" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-800">詞義診斷表 ＋ 高頻搭配詞</div>
+                            <div class="text-slate-500">含詞性、語體色彩、正確 vs 不自然搭配</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-navy-50/40 cursor-pointer transition">
+                        <input type="checkbox" id="optVisualPrompt" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-800">逐詞視覺媒介判斷 ＋ 寫實配圖 Prompt</div>
+                            <div class="text-slate-500">抽象詞改用對話/對比，嚴禁硬畫誤導圖</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-navy-50/40 cursor-pointer transition">
+                        <input type="checkbox" id="optActivity" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-800">資訊差（Information Gap）與角色扮演</div>
+                            <div class="text-slate-500">附 A/B 雙人工作單步驟與口語鷹架</div>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-navy-50/40 cursor-pointer transition">
+                        <input type="checkbox" id="optQuiz" checked onchange="autoGenerate()" class="mt-0.5 accent-navy-700">
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-800">階梯式形成性評量 ＋ 2分鐘出口票</div>
+                            <div class="text-slate-500">附答案、干擾項設計理由與課後復習小抄</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div>
+                    <label for="specialNotes" class="block text-xs font-bold text-slate-700 mb-1">
+                        🎯 特殊教學需求／課堂備註（選填）：
+                    </label>
+                    <input type="text" id="specialNotes" oninput="autoGenerate()" placeholder="例：學生對台灣『打八折＝20% off』常算錯，請特別設計價格計算練習；需附英語母語者偏誤提醒..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm focus:border-navy-600 outline-none">
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 右側：即時生成提示詞與教師品質檢核工作區（6 欄 Sticky） -->
+        <!-- ========================================================= -->
+        <div class="lg:col-span-6 lg:sticky lg:top-4 space-y-4 min-w-0">
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-paper-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-navy-50">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span class="bg-navy-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black">5</span>
+                        <span>即時生成教學提示詞（可直接微調）</span>
+                    </h2>
+                    <span id="syncStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sage-100 text-sage-800">
+                        ● 自動同步最新設定
+                    </span>
+                </div>
+
+                <!-- 主要操作工具列 -->
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="forceRegenerate()" class="flex-1 min-w-[130px] bg-navy-800 hover:bg-navy-900 active:scale-95 text-white text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        🔄 依左側設定重新生成
+                    </button>
+                    <button type="button" onclick="copyPrompt()" class="flex-1 min-w-[125px] bg-sage-700 hover:bg-sage-800 active:scale-95 text-white text-xs sm:text-sm font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        📋 一鍵複製提示詞
+                    </button>
+                    <button type="button" onclick="downloadTextFile('txt')" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        📄 .txt
+                    </button>
+                    <button type="button" onclick="downloadTextFile('md')" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        📝 .md
+                    </button>
+                </div>
+
+                <!-- 備課設定 JSON 匯出／匯入與備用文字區控制 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="exportConfigJson()" class="bg-paper-100 hover:bg-paper-200 border border-paper-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            💾 匯出設定 JSON
+                        </button>
+                        <button type="button" onclick="document.getElementById('importJsonInput').click()" class="bg-paper-100 hover:bg-paper-200 border border-paper-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            📂 匯入設定 JSON
+                        </button>
+                        <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importConfigJson(event)">
+                        <button type="button" onclick="toggleBackupDrawer()" class="bg-paper-100 hover:bg-paper-200 border border-paper-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            📋 備用文字匯出框
+                        </button>
+                    </div>
+                    <span id="promptCharCount" class="font-mono font-bold text-navy-700">0 字</span>
+                </div>
+
+                <!-- 備用文字匯出框（解決內嵌預覽下載受限問題） -->
+                <div id="backupDrawer" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+                        <span>備用匯出區（若瀏覽器內嵌預覽限制下載，可直接全選複製此區內容）：</span>
+                        <button type="button" onclick="toggleBackupDrawer()" class="text-amber-800 hover:underline cursor-pointer">收合</button>
+                    </div>
+                    <textarea id="backupTextarea" rows="4" readonly class="w-full rounded-lg border border-amber-300 bg-white p-2 font-mono text-xs text-slate-800"></textarea>
+                </div>
+
+                <!-- 主提示詞編輯區 -->
+                <textarea id="promptOutput" oninput="onManualPromptEdit()" class="w-full h-[500px] sm:h-[550px] p-4 rounded-xl border-2 border-slate-300 focus:border-navy-700 outline-none font-mono text-xs sm:text-sm leading-relaxed text-slate-900 bg-white resize-y transition" placeholder="請在左側輸入生詞，提示詞將即時生成..."></textarea>
+            </section>
+
+            <!-- 即時教學品質檢核儀表板 -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-paper-200 space-y-2.5">
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-1.5">
+                    <span>🛡️</span>
+                    <span>即時教學品質與防超綱自我檢核儀表板</span>
+                </h3>
+                <div id="qualityAuditBox" class="p-3 rounded-xl bg-navy-50/70 border border-navy-100 text-xs text-slate-700 space-y-1 leading-relaxed">
+                    <!-- 由 JS 動態更新檢核摘要 -->
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- 彈窗：檢視原版缺點與本次全面改進對照表 -->
+<!-- ========================================================= -->
+<div id="auditModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-2xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-paper-200 overflow-hidden flex flex-col max-h-[88vh]">
+        <div class="p-4 sm:p-5 bg-gradient-to-r from-navy-900 to-sage-800 text-white flex items-center justify-between">
+            <div>
+                <h3 class="text-base sm:text-lg font-bold">🔍 原版《生詞簡報提示詞工作臺》6 大缺點檢視與本次改進</h3>
+                <p class="text-xs text-navy-100 mt-0.5">從「單一教材第三冊 L1–3 勾選工具」全面重構為「全教材通用・防超綱備課平台」</p>
+            </div>
+            <button type="button" onclick="toggleAuditModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm leading-relaxed">
+            <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                <div class="font-bold text-rose-900 mb-1">缺點 1：硬編碼綁定《當代中文》第三冊 L1–3，其他課次或教材完全無法使用</div>
+                <p class="text-xs text-slate-700"><strong>改進方案：</strong>徹底解除單一課本限制！提供「批次貼上生詞（支援頓號、逗號、換行自動解析）」與「單詞精修卡片」，任何華語教材（《當代中文》、《時代華語》、《實用視聽華語》或自編講義）與任意課次皆可自由輸入。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
+                <div class="font-bold text-amber-900 mb-1">缺點 2：缺乏「程度上限」與「已學詞彙白名單」，AI 容易產出超綱生字與冷僻成語</div>
+                <p class="text-xs text-slate-700"><strong>改進方案：</strong>新增獨立的「模組 ② 程度上限與防超綱詞彙邊界鎖定」，支援設定 TBCL 1–7 級 / CEFR A1–C2 / TOCFL 等級上限，並可貼入本課已學詞彙白名單，將【嚴格防超綱鐵律】寫入提示詞最高優先級。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-navy-50/80 border border-navy-200">
+                <div class="font-bold text-navy-900 mb-1">缺點 3：教師補充生詞只有純文字框，無法設定詞性、搭配詞、近義詞與原句</div>
+                <p class="text-xs text-slate-700"><strong>改進方案：</strong>升級為「單詞精修卡片」，每個生詞皆可展開填寫「詞性／拼音」、「重點搭配詞」、「易混淆近義詞」與「課文原句（嚴格區分原句與 AI 自編）」。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-sage-50/80 border border-sage-200">
+                <div class="font-bold text-sage-900 mb-1">缺點 4：生詞數量與簡報頁數／時間缺乏自動節奏試算，容易造成單頁塞滿小字</div>
+                <p class="text-xs text-slate-700"><strong>改進方案：</strong>新增「模組 ③ 簡報節奏試算儀表板」，即時計算「平均每詞分配分鐘數」與「建議總頁數」；當生詞過多導致每詞低於 4 分鐘或每頁超過 1.5 詞時，自動亮起黃燈預警並提供「一鍵套用建議頁數」。</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300">
+                <div class="font-bold text-slate-900 mb-1">缺點 5 & 6：視覺媒介判斷寫死特定詞彙正規表達式、輸出提示詞缺乏結構化層次</div>
+                <p class="text-xs text-slate-700"><strong>改進方案：</strong>升級為「通用詞義特徵即時預判引擎」，依詞尾與語義特徵預判「寫實照片／連續對比圖／數據圖表／情境對話」，並允許教師在卡片上自由切換每個詞的推薦媒介；右側輸出改為帶清晰 Markdown 標題與標籤的結構化提示詞。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 浮動通知 Toast -->
+<div id="toast" class="fixed bottom-5 right-5 bg-navy-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg opacity-0 translate-y-3 pointer-events-none transition-all duration-200 z-50"></div>
+
+<script>
+    // =========================================================================
+    // 1. 狀態管理與視覺媒介選項定義
+    // =========================================================================
+    const MEDIUM_OPTIONS = [
+        { value: "單張寫實照片（具體實物或明確生活場景）", label: "📷 單張寫實照片（具象實物/場景）" },
+        { value: "雙格前後對比圖或短影片（動態動作過程與結果變化）", label: "🎬 雙格對比圖 / 短影片（動態過程）" },
+        { value: "比較圖表與數字情境卡（價格折扣、溫度、程度級距）", label: "📊 比較圖表 / 數字標籤" },
+        { value: "台灣文化實景照 ＋ 簡明文化註解（避免刻板印象）", label: "🏮 文化實景照 ＋ 文化註解" },
+        { value: "情境微對話或反義詞對比（純抽象副詞/連詞，嚴禁硬畫誤導圖）", label: "💬 情境對話 / 反義對比（抽象詞專用）" }
+    ];
+
+    let vocabItems = [];
+    let vocabIdSeq = 1;
+    let isManuallyEdited = false;
+
+    // 智慧預判生詞最適合的教學視覺媒介（跨教材通用規則）
+    function predictVisualMedium(word) {
+        const w = word.trim();
+        if (!w) return MEDIUM_OPTIONS[0].value;
+
+        // 1. 純抽象連詞、語氣副詞、邏輯詞 → 嚴禁硬畫單圖，改用情境對話或對比
+        if (/^(畢竟|難免|何況|總而言之|究竟|居然|否則|萬一|一再|逐漸|因此|然而|雖然|可是|儘管|既然|幸虧|難怪|恐怕|再說|一般來說|尤其|包括|作用|迷信|品質|選擇|壓力|發展|個性|態度|觀念|氣氛|糾紛|解釋)$/.test(w)) {
+            return MEDIUM_OPTIONS[4].value;
+        }
+        // 2. 數字、折扣、溫度、價格比較類 → 比較圖表與數字情境卡
+        if (/^(折扣|打折|原價|打折起|省|溫度|零下|氣溫|實際|月租型|預付卡|吃到飽|帳單|繳費|預算|比例|薪水|加班費)$/.test(w)) {
+            return MEDIUM_OPTIONS[2].value;
+        }
+        // 3. 傳統節日、習俗、文化專有名詞 → 文化實景照＋文化註解
+        if (/^(端午節|中秋節|春節|農曆|祭祖|拜神|拜拜|香包|雄黃酒|月餅|柚子|春聯|粽子|居留證|週年慶|春天後母臉)$/.test(w)) {
+            return MEDIUM_OPTIONS[3].value;
+        }
+        // 4. 明顯動態過程、狀態變化或補語 → 雙格前後對比圖或短影片
+        if (/(起來|下去|出來|進去|起來|成|掉|丟|完|好|到)$/.test(w) ||
+            /^(試穿|穿上|退換|刷卡|簽名|發霉|乾不了|下起雨來|颳風|申請|填表|轉系|休學|被當|熬夜|遲到|修理|自動|關機|移民|團聚|加班|面試|離職)$/.test(w)) {
+            return MEDIUM_OPTIONS[1].value;
+        }
+        // 5. 其餘預設為具體物件或可觀察生活場景 → 單張寫實照片
+        return MEDIUM_OPTIONS[0].value;
+    }
+
+    // =========================================================================
+    // 2. 生詞新增、批次解析、精修卡片渲染
+    // =========================================================================
+    function parseAndAddBatch() {
+        const raw = document.getElementById("batchVocabInput").value;
+        if (!raw.trim()) {
+            showToast("⚠️ 請先輸入或貼上要教的生詞！");
+            document.getElementById("batchVocabInput").focus();
+            return;
+        }
+
+        // 支援換行、頓號、全半形逗號、分號分隔
+        const tokens = raw
+            .split(/[\n、,，;；]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        let addedCount = 0;
+        tokens.forEach(token => {
+            // 避免重複加入完全相同的生詞
+            if (!vocabItems.some(item => item.word === token)) {
+                vocabItems.push({
+                    id: vocabIdSeq++,
+                    word: token,
+                    pinyinPos: "",
+                    collocation: "",
+                    synonym: "",
+                    sourceSentence: "",
+                    medium: predictVisualMedium(token),
+                    expanded: false
+                });
+                addedCount++;
+            }
+        });
+
+        document.getElementById("batchVocabInput").value = "";
+        renderVocabCards();
+        autoGenerate();
+        showToast(addedCount > 0 ? `✅ 已解析並加入 ${addedCount} 個生詞！` : "ℹ️ 輸入的生詞已在清單中");
+    }
+
+    function removeVocabItem(id) {
+        vocabItems = vocabItems.filter(item => item.id !== id);
+        renderVocabCards();
+        autoGenerate();
+    }
+
+    function clearAllVocab() {
+        vocabItems = [];
+        renderVocabCards();
+        autoGenerate();
+        showToast("🗑️ 已清空所有目標生詞");
+    }
+
+    function toggleVocabExpand(id) {
+        const item = vocabItems.find(v => v.id === id);
+        if (item) {
+            item.expanded = !item.expanded;
+            renderVocabCards();
+        }
+    }
+
+    function updateVocabField(id, field, value) {
+        const item = vocabItems.find(v => v.id === id);
+        if (item) {
+            item[field] = value;
+            autoGenerate();
+        }
+    }
+
+    function renderVocabCards() {
+        const container = document.getElementById("vocabCardsList");
+        document.getElementById("wordCountBadge").textContent = `已收錄 ${vocabItems.length} 個生詞`;
+        container.innerHTML = "";
+
+        if (vocabItems.length === 0) {
+            container.innerHTML = `
+                <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-white text-center text-xs text-slate-500">
+                    目前尚未輸入任何目標生詞。請在上方輸入框貼上生詞（或點擊頂部「初級／中級／高級範例」快速體驗）。
+                </div>
+            `;
+            return;
+        }
+
+        vocabItems.forEach((item, idx) => {
+            const card = document.createElement("div");
+            card.className = "bg-white border border-slate-200 hover:border-navy-300 rounded-xl p-3 transition shadow-2xs";
+
+            const hasDetails = item.pinyinPos || item.collocation || item.synonym || item.sourceSentence;
+            const mediumOptionsHtml = MEDIUM_OPTIONS.map(opt =>
+                `<option value="${escapeHtml(opt.value)}" ${item.medium === opt.value ? "selected" : ""}>${escapeHtml(opt.label)}</option>`
+            ).join("");
+
+            card.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[11px] font-black bg-navy-100 text-navy-900 px-2 py-0.5 rounded">${idx + 1}</span>
+                        <span class="font-bold text-sm text-slate-900">${escapeHtml(item.word)}</span>
+                        ${hasDetails ? '<span class="text-[10px] font-bold bg-sage-100 text-sage-800 px-1.5 py-0.5 rounded">已填細節</span>' : ''}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <select aria-label="視覺呈現媒介" onchange="updateVocabField(${item.id}, 'medium', this.value)" class="rounded-lg border border-slate-200 bg-paper-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-navy-600 outline-none max-w-[200px]">
+                            ${mediumOptionsHtml}
+                        </select>
+                        <button type="button" onclick="toggleVocabExpand(${item.id})" class="text-[11px] font-bold ${item.expanded ? 'bg-navy-800 text-white' : 'bg-navy-50 text-navy-800 hover:bg-navy-100'} px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            ${item.expanded ? '▲ 收合' : '✏️ 展開精修'}
+                        </button>
+                        <button type="button" onclick="removeVocabItem(${item.id})" class="text-xs font-bold text-rose-500 hover:text-rose-700 px-1.5 py-1 rounded hover:bg-rose-50 cursor-pointer" title="刪除此生詞">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 單詞精修展開區 -->
+                <div class="${item.expanded ? '' : 'hidden'} mt-3 pt-3 border-t border-dashed border-slate-200 space-y-2 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-0.5">拼音與詞性（選填）：</label>
+                            <input type="text" value="${escapeHtml(item.pinyinPos)}" oninput="updateVocabField(${item.id}, 'pinyinPos', this.value)" placeholder="例：tuìhuàn / 動詞 (V)" class="w-full rounded-lg border border-slate-300 bg-paper-50/50 focus:bg-white px-2.5 py-1.5 text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-0.5">高頻搭配詞（Collocations）：</label>
+                            <input type="text" value="${escapeHtml(item.collocation)}" oninput="updateVocabField(${item.id}, 'collocation', this.value)" placeholder="例：辦理退換、退換貨規定、不能退換" class="w-full rounded-lg border border-slate-300 bg-paper-50/50 focus:bg-white px-2.5 py-1.5 text-slate-800 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold text-amber-800 mb-0.5">易混淆近義詞／反義詞辨析：</label>
+                            <input type="text" value="${escapeHtml(item.synonym)}" oninput="updateVocabField(${item.id}, 'synonym', this.value)" placeholder="例：辨析『退換』vs『退貨』vs『交換』" class="w-full rounded-lg border border-amber-200 bg-amber-50/30 focus:bg-white px-2.5 py-1.5 text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-sage-800 mb-0.5">教材原句或指定情境（標示為原句）：</label>
+                            <input type="text" value="${escapeHtml(item.sourceSentence)}" oninput="updateVocabField(${item.id}, 'sourceSentence', this.value)" placeholder="例：按照規定，沒有發票不能退換。" class="w-full rounded-lg border border-sage-200 bg-sage-50/30 focus:bg-white px-2.5 py-1.5 text-slate-800 outline-none">
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // =========================================================================
+    // 3. 跨教材通用快速範例填入（初級 / 中級 / 高級）
+    // =========================================================================
+    function loadSampleSet(level) {
+        vocabItems = [];
+        if (level === "beginner") {
+            document.getElementById("proficiencyCeiling").value = "TBCL 2 級 / CEFR A2 / TOCFL 入門級（約 1,000 基礎生活詞內）";
+            document.getElementById("textbookNote").value = "初級生活購物單元（通用範例）";
+            document.getElementById("whitelistVocab").value = "買、賣、錢、塊、便宜、貴、衣服、顏色、大小、試試、刷卡、現金";
+            document.getElementById("teachMinutes").value = 45;
+            document.getElementById("slideCount").value = 14;
+            vocabItems = [
+                { id: vocabIdSeq++, word: "打折", pinyinPos: "dǎzhé / 離合詞", collocation: "打八折、打折季", synonym: "辨析：打八折＝20% off（原價80%）", sourceSentence: "這件外套現在打八折，便宜很多。", medium: predictVisualMedium("打折"), expanded: true },
+                { id: vocabIdSeq++, word: "試穿", pinyinPos: "shìchuān / 動詞", collocation: "試穿衣服、試穿間", synonym: "試穿（衣物）vs 試吃（食物）", sourceSentence: "這件衣服很好看，我想試穿看看。", medium: predictVisualMedium("試穿"), expanded: false },
+                { id: vocabIdSeq++, word: "發票", pinyinPos: "fāpiào / 名詞", collocation: "統一發票、帶發票、對發票", synonym: "發票（正式憑證）vs 收據", sourceSentence: "買東西以後要記得拿發票。", medium: predictVisualMedium("發票"), expanded: false },
+                { id: vocabIdSeq++, word: "退換", pinyinPos: "tuìhuàn / 動詞", collocation: "退換貨、憑發票退換", synonym: "退換（退錢或換貨）vs 交換", sourceSentence: "沒有發票不能退換。", medium: predictVisualMedium("退換"), expanded: false }
+            ];
+            showToast("🌱 已載入「初級生活購物」通用範例（TBCL 2 / A2）");
+        } else if (level === "intermediate") {
+            document.getElementById("proficiencyCeiling").value = "TBCL 4 級 / CEFR B1 / TOCFL 進階級（約 3,000 詞內，禁用冷僻成語）";
+            document.getElementById("textbookNote").value = "中級校園與生活壓力單元（通用範例）";
+            document.getElementById("whitelistVocab").value = "大學、考試、報告、作業、教授、獎學金、成績、興趣、決定、討論、緊張";
+            document.getElementById("teachMinutes").value = 50;
+            document.getElementById("slideCount").value = 16;
+            vocabItems = [
+                { id: vocabIdSeq++, word: "熬夜", pinyinPos: "áoyè / 離合詞", collocation: "熬夜念書、經常熬夜", synonym: "熬夜（整晚或到深夜不睡）vs 晚睡", sourceSentence: "他每天熬夜準備考試，看起來很累。", medium: predictVisualMedium("熬夜"), expanded: true },
+                { id: vocabIdSeq++, word: "壓力", pinyinPos: "yālì / 名詞", collocation: "壓力很大、減輕壓力、工作壓力", synonym: "壓力（心理/外在負擔）vs 緊張（情緒）", sourceSentence: "這學期有兩個口頭報告，我覺得壓力好大。", medium: predictVisualMedium("壓力"), expanded: false },
+                { id: vocabIdSeq++, word: "羨慕", pinyinPos: "xiànmù / 動詞", collocation: "真羨慕你、令人羨慕", synonym: "羨慕（正面希望自己也有）vs 嫉妒（負面）", sourceSentence: "我很羨慕你有獎學金可以來台灣留學。", medium: predictVisualMedium("羨慕"), expanded: false },
+                { id: vocabIdSeq++, word: "轉系", pinyinPos: "zhuǎnxì / 離合詞", collocation: "申請轉系、轉到國際關係系", synonym: "轉系（換科系）vs 轉學（換學校）", sourceSentence: "因為跟興趣不合，她決定辦手續轉系。", medium: predictVisualMedium("轉系"), expanded: false },
+                { id: vocabIdSeq++, word: "恐怕", pinyinPos: "kǒngpà / 副詞", collocation: "恐怕來不及、恐怕沒辦法", synonym: "恐怕（委婉推測壞結果）vs 害怕（心理恐懼）", sourceSentence: "再不趕快出門，等一下恐怕會遲到。", medium: predictVisualMedium("恐怕"), expanded: false }
+            ];
+            showToast("🌿 已載入「中級校園與生活壓力」通用範例（TBCL 4 / B1）");
+        } else {
+            document.getElementById("proficiencyCeiling").value = "TBCL 5 級 / CEFR B2 / TOCFL 高階級（約 5,000 詞內，可用評論與書面語）";
+            document.getElementById("textbookNote").value = "中高級社會與消費糾紛單元（通用範例）";
+            document.getElementById("whitelistVocab").value = "合約、顧客、規定、合理、處理、溝通、權益、網購、廣告、說明";
+            document.getElementById("teachMinutes").value = 50;
+            document.getElementById("slideCount").value = 16;
+            vocabItems = [
+                { id: vocabIdSeq++, word: "糾紛", pinyinPos: "jiūfēn / 名詞", collocation: "消費糾紛、解決糾紛、避免糾紛", synonym: "糾紛（利益/權益爭執）vs 吵架（口角）", sourceSentence: "網購之前看清楚退貨規定，才能減少消費糾紛。", medium: predictVisualMedium("糾紛"), expanded: true },
+                { id: vocabIdSeq++, word: "畢竟", pinyinPos: "bìjìng / 副詞", collocation: "畢竟是第一次、畢竟時間有限", synonym: "畢竟（追根究柢指出核心原因）vs 到底", sourceSentence: "外國人看不懂複雜的中文合約，畢竟中文不是母語。", medium: predictVisualMedium("畢竟"), expanded: false },
+                { id: vocabIdSeq++, word: "賠償", pinyinPos: "péicháng / 動詞・名詞", collocation: "要求賠償、賠償損失", synonym: "賠償（因過失造成損害而彌補）vs 退錢", sourceSentence: "如果商品有嚴重瑕疵，店家應該負責退換或賠償。", medium: predictVisualMedium("賠償"), expanded: false }
+            ];
+            showToast("🌳 已載入「中高級消費糾紛」通用範例（TBCL 5 / B2）");
+        }
+        renderVocabCards();
+        isManuallyEdited = false;
+        generatePrompt();
+    }
+
+    // =========================================================================
+    // 4. 節奏試算與過載黃燈預警
+    // =========================================================================
+    function calculatePacing() {
+        const count = vocabItems.length;
+        const mins = Math.max(5, parseInt(document.getElementById("teachMinutes").value, 10) || 50);
+        const slides = Math.max(4, parseInt(document.getElementById("slideCount").value, 10) || 16);
+
+        // 建議總頁數估算：導入(2) + 詞義總覽(1) + 每詞約2頁 + 互動任務(2) + 評量與出口票(2)
+        const recommendedSlides = Math.max(6, Math.min(80, count * 2 + 6));
+        const minsPerWord = count > 0 ? (mins / count).toFixed(1) : mins.toFixed(1);
+        const wordsPerSlide = (count / slides).toFixed(2);
+
+        const box = document.getElementById("pacingBox");
+        const metricsEl = document.getElementById("pacingMetrics");
+        const statusTag = document.getElementById("pacingStatusTag");
+        const adviceEl = document.getElementById("pacingAdvice");
+
+        metricsEl.textContent = `📊 節奏試算：${count} 個生詞｜平均每詞 ${minsPerWord} 分鐘｜目前設定 ${slides} 頁（建議 ${recommendedSlides} 頁）`;
+
+        if (count === 0) {
+            box.className = "p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 transition-all";
+            statusTag.className = "px-2 py-0.5 rounded bg-slate-200 text-slate-700";
+            statusTag.textContent = "⏳ 等待輸入生詞";
+            adviceEl.textContent = "請先在「模組 ①」輸入目標生詞，系統將即時試算時間分配與最佳簡報頁數。";
+        } else if (parseFloat(minsPerWord) < 3.5 || count > slides * 1.4) {
+            box.className = "p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs space-y-1.5 transition-all";
+            statusTag.className = "px-2 py-0.5 rounded bg-amber-200 text-amber-950";
+            statusTag.textContent = "⚠️ 負荷偏高・建議分批";
+            adviceEl.textContent = `目前平均每詞僅分配 ${minsPerWord} 分鐘，且單頁生詞密度偏高。建議分兩堂課教學、將簡報擴增至 ${recommendedSlides} 頁，或將部分低頻詞改為「閱讀認知詞」以防單頁塞滿小字。`;
+        } else {
+            box.className = "p-3.5 rounded-xl bg-sage-50 border border-sage-200 text-xs space-y-1.5 transition-all";
+            statusTag.className = "px-2 py-0.5 rounded bg-sage-200 text-sage-900";
+            statusTag.textContent = "✅ 節奏適中";
+            adviceEl.textContent = `平均每詞擁有 ${minsPerWord} 分鐘進行導入、搭配操練與互動任務，版面資訊密度理想，適合投影教學。`;
+        }
+
+        return { count, mins, slides, recommendedSlides, minsPerWord, wordsPerSlide };
+    }
+
+    function applyRecommendedSlides() {
+        const pacing = calculatePacing();
+        document.getElementById("slideCount").value = pacing.recommendedSlides;
+        autoGenerate();
+        showToast(`✨ 已將簡報總頁數調整為建議值：${pacing.recommendedSlides} 頁`);
+    }
+
+    // =========================================================================
+    // 5. 核心提示詞生成引擎
+    // =========================================================================
+    function autoGenerate() {
+        calculatePacing();
+        if (!isManuallyEdited) {
+            generatePrompt();
+        }
+    }
+
+    function forceRegenerate() {
+        isManuallyEdited = false;
+        generatePrompt();
+        showToast("🔄 已根據最新設定重新生成完整提示詞！");
+    }
+
+    function onManualPromptEdit() {
+        isManuallyEdited = true;
+        const badge = document.getElementById("syncStatusBadge");
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900";
+        badge.textContent = "✎ 教師已手動微調（鎖定覆蓋）";
+        updateCharCount();
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById("promptOutput").value.length;
+        document.getElementById("promptCharCount").textContent = `${len} 字`;
+    }
+
+    function generatePrompt() {
+        const pacing = calculatePacing();
+        const proficiency = document.getElementById("proficiencyCeiling").value;
+        const textbookNote = document.getElementById("textbookNote").value.trim();
+        const whitelistVocab = document.getElementById("whitelistVocab").value.trim();
+        const strictNoOut = document.getElementById("strictNoOutOfSyllabus").checked;
+        const strictSource = document.getElementById("strictSourceTag").checked;
+
+        const classSize = document.getElementById("classSize").value.trim() || "10人小班";
+        const targetPlatform = document.getElementById("targetPlatform").value;
+        const teachFocus = document.getElementById("teachFocus").value;
+        const langDisplay = document.getElementById("langDisplay").value;
+        const visualStyle = document.getElementById("visualStyle").value;
+
+        const optCollocation = document.getElementById("optCollocation").checked;
+        const optVisualPrompt = document.getElementById("optVisualPrompt").checked;
+        const optActivity = document.getElementById("optActivity").checked;
+        const optQuiz = document.getElementById("optQuiz").checked;
+        const specialNotes = document.getElementById("specialNotes").value.trim();
+
+        const courseLabel = textbookNote ? `【${textbookNote}】` : "【自訂華語生詞教學單元】";
+
+        let p = `# 角色設定與核心任務\n`;
+        p += `你是一位資深對外華語（TCFL）教師、第二語言習得（SLA）專家與教學視覺設計師。請為${courseLabel}設計一份兼顧「教師好教（備課省力、步驟清晰）」與「學生好學（降低認知負荷、自然開口應用）」的完整逐頁生詞教學簡報腳本與教師備課指南。\n\n`;
+
+        p += `# 一、 學生程度基準與【嚴格防超綱詞彙鐵律】（最高優先級限制）\n`;
+        p += `- **學生能力等級上限**：【${proficiency}】。\n`;
+        if (strictNoOut) {
+            p += `- **🛡️ 嚴格防超綱控制（Anti-Out-of-Syllabus Control）**：\n`;
+            p += `  1. 簡報中所有的**詞義解釋、導入對話、例句、練習題與評量選項，嚴格限制在「${proficiency}」詞彙範圍內**，絕對不可擅自加入超綱生難字、冷僻成語或未學過的複雜文言句式。\n`;
+            p += `  2. 例句主幹必須簡潔自然，讓學生把注意力聚焦在目標生詞本身；若情境中不得已出現極少數輔助詞，必須明確加註括號說明。\n`;
+        }
+        if (whitelistVocab) {
+            p += `- **本課已學詞彙白名單（優先復現詞庫）**：請優先使用以下學生已學詞彙來編寫例句與對話，強化詞彙連結：\n  【${whitelistVocab}】\n`;
+        }
+        if (strictSource) {
+            p += `- **語料來源真實性規範**：凡下方明確標註「教師提供教材原句」的句子，方可標示為【教材原句】；其餘所有由你編寫的例句，**一律必須明確標示為【AI 自編例句】**，嚴禁偽造或杜撰課文引句。\n`;
+        }
+        p += `\n`;
+
+        p += `# 二、 本堂課目標生詞清單與逐詞教學設計細節（共 ${pacing.count} 個）\n`;
+        if (pacing.count === 0) {
+            p += `（⚠️ 尚未輸入目標生詞，請先在左側「模組 ①」貼上或輸入生詞）\n\n`;
+        } else {
+            vocabItems.forEach((item, idx) => {
+                p += `### ${idx + 1}. 【${item.word}】${item.pinyinPos ? `（${item.pinyinPos}）` : ""}\n`;
+                p += `- **指定視覺呈現媒介**：${item.medium}\n`;
+                if (item.collocation) p += `- **教師指定高頻搭配詞**：${item.collocation}\n`;
+                if (item.synonym) p += `- **易混淆近義詞／語用辨析**：${item.synonym}\n`;
+                if (item.sourceSentence) p += `- **教師提供教材原句**：${item.sourceSentence}\n`;
+                p += `\n`;
+            });
+        }
+
+        p += `# 三、 課程參數、輸出平台格式與節奏規劃\n`;
+        p += `- **目標輸出平台格式**：${targetPlatform}\n`;
+        p += `- **教學重點**：${teachFocus}\n`;
+        p += `- **標音與媒介語規範**：${langDisplay}\n`;
+        p += `- **投影片視覺風格**：${visualStyle}\n`;
+        p += `- **班級規模與時間節奏**：班型為【${classSize}】，總授課時間 **${pacing.mins} 分鐘**，簡報總頁數設定為 **${pacing.slides} 頁**（平均每詞約 ${pacing.minsPerWord} 分鐘；各頁預估時間加總必須精準等於 ${pacing.mins} 分鐘）。\n`;
+        if (specialNotes) {
+            p += `- **教師特殊教學備註**：${specialNotes}\n`;
+        }
+        p += `\n`;
+
+        p += `# 四、 簡報逐頁腳本與教學模組要求\n`;
+        p += `請依序產出以下完整結構，並直接輸出可執行的教學成品：\n`;
+        if (optCollocation) {
+            p += `1. **【詞彙教學診斷表】**：以表格整理所有目標生詞的「詞語、拼音、詞性、簡明目標級別中文釋義、高頻搭配詞（正確 ⭕ vs 不自然 ❌）、常見母語干擾錯誤預警、可檢驗學習目標」。\n`;
+        }
+        p += `2. **【逐頁簡報腳本（共 ${pacing.slides} 頁）】**：每頁皆須包含：**頁碼與標題**、**預估講授分鐘數**、**投影片學生可見文字（精簡大字體，避免整段密麻文字）**、**教師講稿與引導提問（Speaker Notes）**。\n`;
+        p += `   - 教學動線請遵循：**情境導入 → 詞義推測 → 詞義與搭配精講 → 語境替換操練 → 交際任務 → 形成性評量 → 總結與課後遷移**。\n`;
+        if (optVisualPrompt) {
+            p += `3. **【逐詞視覺素材 Prompt 清單】**：嚴格依據第二節為每個詞指定的「視覺呈現媒介」撰寫配圖／短影片指令（包含：台灣真實生活場景、人物動作、鏡頭構圖、光影質感、**嚴格無文字浮水印**）。對於標示為「情境對話 / 反義對比」的抽象詞，**嚴禁硬畫成單張誤導圖片**，改提供雙格對比腳本或情境微對話。\n`;
+        }
+        if (optActivity) {
+            p += `4. **【課堂交際互動任務單】**：專為「${classSize}」設計 1 個 **Information Gap（資訊差 A/B 雙人工作單）** 與 1 個真實生活角色扮演任務，附明確步驟、示範對話與口語支架。\n`;
+        }
+        if (optQuiz) {
+            p += `5. **【階梯式形成性評量與出口票】**：提供 5 題難度遞進的隨堂檢測題（詞義理解、搭配選擇、情境填空，附正確答案與干擾項設計理由），以及 1 張 **2 分鐘出口票（Exit Ticket）** 與學生一頁式複習小抄。\n`;
+        }
+
+        p += `\n# 五、 品質自我檢核鐵律（輸出前請逐項確認）\n`;
+        p += `- [ ] 是否涵蓋上述全部 ${pacing.count} 個目標生詞，無一遺漏？\n`;
+        p += `- [ ] 所有例句、釋義與題目是否嚴格控制在【${proficiency}】範圍內，無超綱生難字？\n`;
+        p += `- [ ] 是否明確區分【教材原句】與【AI 自編例句】，絕無杜撰假課文引句？\n`;
+        p += `- [ ] 涉及價格、折扣（如台灣「打八折＝原價 80%」）、文化習俗時是否準確無誤？\n`;
+        p += `- [ ] 各頁建議時間總和是否精準等於 ${pacing.mins} 分鐘？\n`;
+
+        document.getElementById("promptOutput").value = p;
+        const badge = document.getElementById("syncStatusBadge");
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-sage-100 text-sage-800";
+        badge.textContent = "● 自動同步最新設定";
+        updateCharCount();
+        updateQualityAuditBox(pacing, proficiency, whitelistVocab, strictNoOut, strictSource);
+    }
+
+    function updateQualityAuditBox(pacing, proficiency, whitelistVocab, strictNoOut, strictSource) {
+        const box = document.getElementById("qualityAuditBox");
+        const levelShort = proficiency.split("（")[0];
+        box.innerHTML = `
+            <div>✅ <strong>收錄生詞與節奏：</strong>共 <strong>${pacing.count}</strong> 個目標生詞｜總時數 <strong>${pacing.mins}</strong> 分鐘｜簡報 <strong>${pacing.slides}</strong> 頁（平均每詞 ${pacing.minsPerWord} 分鐘）。</div>
+            <div>🛡️ <strong>防超綱邊界鎖定：</strong>上限鎖定為 <strong>${escapeHtml(levelShort)}</strong>${strictNoOut ? "（已啟用嚴禁超綱生字與冷僻成語）" : ""}${whitelistVocab ? "｜已載入自訂已學詞彙白名單" : ""}。</div>
+            <div>📌 <strong>語料真實性保護：</strong>${strictSource ? "已強制區分【教材原句】與【AI 自編例句】，防止杜撰課文引句。" : "一般模式。"}</div>
+        `;
+    }
+
+    // =========================================================================
+    // 6. 複製、下載、JSON 備課設定匯出匯入與彈窗控制
+    // =========================================================================
+    function copyPrompt() {
+        const editor = document.getElementById("promptOutput");
+        if (!editor.value.trim()) {
+            showToast("⚠️ 請先輸入生詞生成提示詞！");
+            return;
+        }
+        editor.select();
+        document.execCommand("copy");
+        showToast("✅ 已複製完整生詞簡報提示詞！");
+    }
+
+    function downloadTextFile(ext) {
+        const content = document.getElementById("promptOutput").value;
+        if (!content.trim()) {
+            showToast("⚠️ 目前沒有可下載的提示詞內容");
+            return;
+        }
+        const mimeType = ext === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8";
+        const note = document.getElementById("textbookNote").value.trim() || "通用華語生詞";
+        const safeName = note.replace(/[\\/:*?"<>|\s]/g, "_").slice(0, 24);
+        triggerDownload(`生詞簡報提示詞_${safeName}.${ext}`, content, mimeType);
+        showToast(`📥 已下載 .${ext} 提示詞檔案！`);
+    }
+
+    function exportConfigJson() {
+        const config = {
+            version: "2.0-universal",
+            vocabItems,
+            proficiencyCeiling: document.getElementById("proficiencyCeiling").value,
+            textbookNote: document.getElementById("textbookNote").value,
+            whitelistVocab: document.getElementById("whitelistVocab").value,
+            strictNoOutOfSyllabus: document.getElementById("strictNoOutOfSyllabus").checked,
+            strictSourceTag: document.getElementById("strictSourceTag").checked,
+            teachMinutes: document.getElementById("teachMinutes").value,
+            slideCount: document.getElementById("slideCount").value,
+            classSize: document.getElementById("classSize").value,
+            targetPlatform: document.getElementById("targetPlatform").value,
+            teachFocus: document.getElementById("teachFocus").value,
+            langDisplay: document.getElementById("langDisplay").value,
+            visualStyle: document.getElementById("visualStyle").value,
+            optCollocation: document.getElementById("optCollocation").checked,
+            optVisualPrompt: document.getElementById("optVisualPrompt").checked,
+            optActivity: document.getElementById("optActivity").checked,
+            optQuiz: document.getElementById("optQuiz").checked,
+            specialNotes: document.getElementById("specialNotes").value
+        };
+        const jsonStr = JSON.stringify(config, null, 2);
+        document.getElementById("backupTextarea").value = jsonStr;
+        triggerDownload("華語生詞備課設定.json", jsonStr, "application/json;charset=utf-8");
+        showToast("💾 已匯出備課設定 JSON（同時同步至備用文字框）");
+    }
+
+    function importConfigJson(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            try {
+                const cfg = JSON.parse(e.target.result);
+                if (!cfg || !Array.isArray(cfg.vocabItems)) throw new Error("格式錯誤");
+                vocabItems = cfg.vocabItems.map(item => ({
+                    id: vocabIdSeq++,
+                    word: String(item.word || ""),
+                    pinyinPos: String(item.pinyinPos || ""),
+                    collocation: String(item.collocation || ""),
+                    synonym: String(item.synonym || ""),
+                    sourceSentence: String(item.sourceSentence || ""),
+                    medium: String(item.medium || predictVisualMedium(item.word || "")),
+                    expanded: Boolean(item.expanded)
+                }));
+                if (cfg.proficiencyCeiling) document.getElementById("proficiencyCeiling").value = cfg.proficiencyCeiling;
+                if (typeof cfg.textbookNote === "string") document.getElementById("textbookNote").value = cfg.textbookNote;
+                if (typeof cfg.whitelistVocab === "string") document.getElementById("whitelistVocab").value = cfg.whitelistVocab;
+                if (typeof cfg.strictNoOutOfSyllabus === "boolean") document.getElementById("strictNoOutOfSyllabus").checked = cfg.strictNoOutOfSyllabus;
+                if (typeof cfg.strictSourceTag === "boolean") document.getElementById("strictSourceTag").checked = cfg.strictSourceTag;
+                if (cfg.teachMinutes) document.getElementById("teachMinutes").value = cfg.teachMinutes;
+                if (cfg.slideCount) document.getElementById("slideCount").value = cfg.slideCount;
+                if (typeof cfg.classSize === "string") document.getElementById("classSize").value = cfg.classSize;
+                if (cfg.targetPlatform) document.getElementById("targetPlatform").value = cfg.targetPlatform;
+                if (cfg.teachFocus) document.getElementById("teachFocus").value = cfg.teachFocus;
+                if (cfg.langDisplay) document.getElementById("langDisplay").value = cfg.langDisplay;
+                if (cfg.visualStyle) document.getElementById("visualStyle").value = cfg.visualStyle;
+                if (typeof cfg.optCollocation === "boolean") document.getElementById("optCollocation").checked = cfg.optCollocation;
+                if (typeof cfg.optVisualPrompt === "boolean") document.getElementById("optVisualPrompt").checked = cfg.optVisualPrompt;
+                if (typeof cfg.optActivity === "boolean") document.getElementById("optActivity").checked = cfg.optActivity;
+                if (typeof cfg.optQuiz === "boolean") document.getElementById("optQuiz").checked = cfg.optQuiz;
+                if (typeof cfg.specialNotes === "string") document.getElementById("specialNotes").value = cfg.specialNotes;
+
+                renderVocabCards();
+                isManuallyEdited = false;
+                generatePrompt();
+                showToast("📂 已成功載入 JSON 備課設定！");
+            } catch (err) {
+                showToast("⚠️ 無法載入：請選擇本工具匯出的 JSON 備課設定檔");
+            } finally {
+                event.target.value = "";
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function toggleBackupDrawer() {
+        const drawer = document.getElementById("backupDrawer");
+        const isHidden = drawer.classList.contains("hidden");
+        if (isHidden) {
+            document.getElementById("backupTextarea").value = document.getElementById("promptOutput").value;
+            drawer.classList.remove("hidden");
+        } else {
+            drawer.classList.add("hidden");
+        }
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+        try {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } catch (e) {
+            toggleBackupDrawer();
+        }
+    }
+
+    function toggleAuditModal() {
+        const modal = document.getElementById("auditModal");
+        if (modal.classList.contains("hidden")) {
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        } else {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("opacity-0", "translate-y-3");
+        toast.classList.add("opacity-100", "translate-y-0");
+        setTimeout(() => {
+            toast.classList.remove("opacity-100", "translate-y-0");
+            toast.classList.add("opacity-0", "translate-y-3");
+        }, 2700);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    // 頁面載入後預設載入「中級通用範例」，老師可一鍵清空或直接修改
+    window.addEventListener("DOMContentLoaded", () => {
+        loadSampleSet("intermediate");
+    });
+</script>
+</body>
+</html>
